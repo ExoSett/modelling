@@ -24,6 +24,23 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 const canvas = element<HTMLCanvasElement>('viewport');
+const viewportOverlay = document.createElement('div');
+viewportOverlay.className = 'viewport-overlay';
+const viewportKey = canvas.parentElement?.querySelector('.viewport-key');
+if (viewportKey) viewportOverlay.append(viewportKey);
+const navigationHint = document.createElement('div');
+navigationHint.className = 'viewport-hint';
+navigationHint.innerHTML = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+       aria-hidden="true" focusable="false">
+    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)" />
+    <path d="m17 3 3 3-4 1" />
+    <circle cx="12" cy="12" r="2" />
+  </svg>
+  <span>Drag to rotate · Scroll or pinch to zoom</span>
+`;
+viewportOverlay.append(navigationHint);
+canvas.parentElement?.append(viewportOverlay);
 const widthInput = element<HTMLInputElement>('cells-wide');
 const heightInput = element<HTMLInputElement>('cells-high');
 const layoutSelect = element<HTMLSelectElement>('building-layout');

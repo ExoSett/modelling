@@ -26,6 +26,20 @@ test('published Sketch initializes, renders, moves and exports', async ({ page }
   await expect(page.locator('#facade-style option')).toHaveCount(4);
   await expect(page.locator('#move-module')).toHaveText('Insert pod');
   await expect(page.locator('#webgl-error')).toBeHidden();
+  const hint = page.locator('.viewport-hint');
+  await expect(hint).toHaveText('Drag to rotate · Scroll or pinch to zoom');
+  await expect(hint).toBeVisible();
+  const hintBounds = (await hint.boundingBox())!;
+  const legendBounds = (await page.locator('.viewport-key').boundingBox())!;
+  const viewportBounds = (await page.locator('#viewport').boundingBox())!;
+  expect(hintBounds.y).toBe(legendBounds.y);
+  expect(hintBounds.x).toBeGreaterThan(legendBounds.x + legendBounds.width);
+  expect(hintBounds.x + hintBounds.width).toBeLessThanOrEqual(
+    viewportBounds.x + viewportBounds.width,
+  );
+  expect(
+    await page.evaluate(({ x, y }) => document.elementFromPoint(x + 2, y + 2)?.id, hintBounds),
+  ).toBe('viewport');
   const canvas = page.locator('#viewport');
   const before = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL());
   await page.locator('#move-module').click();

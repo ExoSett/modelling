@@ -394,20 +394,43 @@ button.primary:hover {
   touch-action: none;
 }
 
-.viewport-key {
+.viewport-overlay {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  max-width: calc(100% - 32px);
-  gap: 6px 14px;
+  inset: 16px 16px auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
   pointer-events: none;
+}
+
+.viewport-key,
+.viewport-hint {
   padding: 9px 12px;
   color: #444;
   font-size: 0.75rem;
   background: rgb(255 255 255 / 90%);
   border: 1px solid var(--colour-rule-strong);
+}
+
+.viewport-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 6px 14px;
+}
+
+.viewport-hint {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+}
+
+.viewport-hint svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 .viewport-key span {
@@ -417,6 +440,7 @@ button.primary:hover {
 }
 
 .swatch {
+  flex-shrink: 0;
   width: 9px;
   height: 9px;
 }
@@ -535,9 +559,14 @@ button.primary:hover {
     grid-row: 1;
   }
 
-  .viewport-key {
-    top: 10px;
-    left: 10px;
+  .viewport-overlay {
+    inset: 10px 10px auto;
+    gap: 8px;
+  }
+
+  .viewport-key,
+  .viewport-hint {
+    padding: 6px;
   }
 
   .site-footer__inner {
@@ -577,7 +606,7 @@ button.primary:hover {
 @media print {
   .site-header,
   .control-panel,
-  .viewport-key,
+  .viewport-overlay,
   .site-footer,
   .sketch-intro,
   .sketch-help,
