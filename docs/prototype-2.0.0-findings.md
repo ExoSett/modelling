@@ -88,6 +88,22 @@ published ISO/IEC 8506:2024 from developing 8506-21. This pass has not obtained 
 implemented the full normative specifications. The deliberately neutral identity
 fields allow investigation to continue without delaying executable architecture.
 
+## December 2026 architecture review: evidence limits
+
+The architecture now distinguishes requirements, evidence, assessments and scoped
+acceptance decisions. The existing prototype supplies generic evidence references
+(`artifact`, `subject`, `role`) and document-level recorded assessments. Requiring
+an evidence link is not a check that it satisfies an identified requirement or that
+all applicable requirements have been assessed. Subject resolution is local to the
+containing revision; a general installed-relationship assessment is not implemented.
+
+The prototype does not establish evidence authority, continuing applicability,
+expiry, withdrawal or current fitness. Later component evidence can coexist with a
+building's historical installation reference, but discovering and evaluating all
+relevant later findings remains outside that consistency check. The new conceptual
+scenarios are documentation, not additional executable fixtures. No contract,
+schema or validator changes accompany this review.
+
 ## Tests and review
 
 `python3 scripts/check_models.py` validates nine positive catalogues (seven

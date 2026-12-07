@@ -1,6 +1,6 @@
 # ExoSett information-model architecture
 
-Status: architectural foundation, 16 November 2026. The bounded
+Status: architectural foundation, revised 7 December 2026. The bounded
 [2.0.0 prototype](format-2.0.0.md) now exercises this direction; this conceptual
 document is broader than its initial engineering vocabulary. The existing
 [1.0.0 format](format.md), schema and examples remain unchanged.
@@ -10,6 +10,71 @@ physical buildings and components. This is an evolutionary step, not a complete
 lifecycle-management system. Engineering practice, external research and use
 will drive further revisions. See the [worked examples](information-model-examples.md)
 and [standards mapping](information-model-standards.md).
+
+## Purpose, design intentions and responsibility
+
+ExoSett expresses design intentions and provides an information framework through
+which responsible parties can define requirements, develop implementations, and
+record evidence, assessments and approvals throughout a building's and its
+components' lives. ExoSett itself does not confer engineering or regulatory approval.
+This architecture supports the transition from an idea explored through Sketch
+to a resourced project engaging qualified professional help.
+
+A competent ExoSett design is expected to address four complementary considerations
+within its declared scope:
+
+- **Design for Assembly:** safe, reliable and efficient assembly.
+- **Design for Inspection:** establishing correct installation, condition and
+  continued fitness for use.
+- **Design for Disassembly:** safe separation without unacceptable damage.
+- **Design for Reuse:** assessment, acceptance and redeployment where appropriate.
+
+These expectations apply to frames, pods, connections, service interfaces, fire
+protection and other relevant systems. Addressing them means explaining their
+application and limitations, including unresolved matters. It does not mean that
+every constituent must be reusable or that all four have already been satisfied.
+Replaceable fasteners, seals or protective layers may have different reuse limits
+from the assembly they serve. Assembly and disassembly also involve intermediate
+states whose safety and verification need professional consideration.
+
+Ease of assembly or disassembly does not establish ease of verification. For
+example, correct engagement of a critical connection must be capable of
+verification; visibility alone need not establish engagement. This is a design
+intention. Qualified engineers and relevant specialists develop the specification
+(methods, acceptance criteria and inspection provisions) and physical/procedural
+implementation. ExoSett does not prescribe those details or claim validated
+engineering through this architectural statement.
+
+Conformity should not merely be achievable; it should be demonstrable throughout
+the life of a building and its components. Demonstration concerns identified
+requirements, subjects, lifecycle stages and conditions of use. It requires
+appropriate continuing processes, not an assumption that an old inspection proves
+the present condition. Design intent, qualified specification and implementation
+must remain distinguishable, with maturity and unresolved questions made explicit.
+
+## Requirements, evidence, assessment and acceptance
+
+Distinguish four concepts without prescribing their serialization:
+
+| Concept | Meaning |
+| --- | --- |
+| Requirement | What is required, for which subject and circumstances, including how satisfaction is to be established where specified |
+| Evidence | Identified observations, measurements, reports or other supporting material, with scope and provenance |
+| Assessment | A conclusion reached by evaluating evidence against identified requirements for a particular subject and context |
+| Acceptance or approval | A responsible party's decision within its stated authority, purpose, scope and conditions |
+
+Evidence does not interpret itself. A completed work record does not necessarily
+establish restored performance, and an assessment does not itself authorise use.
+Failed, inconclusive, unavailable and conflicting evidence must remain expressible.
+A collection of favourable reports is not proof that all applicable requirements
+have been addressed; completeness is relative to a declared scope and purpose.
+
+Mandatory acceptance requirements establish eligibility. Optimisation criteria
+compare otherwise acceptable alternatives: cost, speed or ease of removal cannot
+compensate for failure of a mandatory safety requirement. An unassessed requirement
+is not a demonstrated pass. One characteristic may have both a mandatory minimum
+and an optimisation objective. A recorded departure is distinct from an authorised
+departure; the relevant authority and decision must be identifiable.
 
 ## Three principal document concepts
 
@@ -23,6 +88,24 @@ Component classes belong in Building Class Documents. There is no fourth
 principal category for component-class documents. Evidence, certificates and
 publication records may support these three concepts without becoming additional
 principal domain categories.
+
+These responsibilities are not exclusive containers. Class documents define or
+import reusable requirements, verification provisions and acceptance criteria;
+they may also reference evidence qualifying a design. Such design evidence does
+not prove conformity of every manufactured item or installation. Building records
+identify the adopted requirements and additional site-, use- or project-specific
+obligations as well as their assessments and evidence. Component records retain
+manufacturing and subsequent condition evidence across deployments. Distinguish
+the source of a requirement from its adoption for a particular application.
+
+Shared reports and certificates may be retained once as immutable supporting
+artefacts, with scoped references from several documents. Each use must identify
+what the evidence supports; reference reuse does not transfer approval automatically.
+Distinguish an interface definition, a separately identified physical connector,
+and the installed relationship between components. Engagement evidence concerns
+the installed relationship and configuration, not either component in isolation.
+Removing and reinstalling the same items creates a new installation situation.
+The representation and identity of such relationships remain open.
 
 A Building Class Document Fragment is an informal description of a document
 with limited scope, such as a beam specification or pod interface. It uses the
@@ -131,12 +214,49 @@ not immutable revision identities. Retention, access and acceptance of a history
 are project responsibilities; a merge does not itself establish engineering
 agreement. Physical change and format migration are also distinct.
 
+## Evidence applicability over time
+
+A continuing requirement identity is distinct from its immutable definition at
+the time of assessment. Evidence and assessments must identify the exact applicable
+definitions, subject and relevant configuration/state. An immutable document
+revision and an unambiguous requirement address may suffice; a separate versioning
+system for individual requirements is not mandated.
+
+Scope and provenance include the relevant observer/assessor, method, circumstances
+and limitations. Reliance may be bounded by time, use, exposure, physical change or
+other conditions; this is distinct from effective, observation and recording time.
+The physical item must be reliably associated with its record. Missing identity,
+history or scope must be visible rather than inferred from a plausible match.
+
+Evidence can remain applicable across document revisions when the relevant subject,
+requirements and conditions remain suitable. Unrelated edits need not force new
+inspection. A changed requirement or configuration must not silently acquire an
+old conformity conclusion: continued applicability needs an appropriate recorded
+basis or reassessment. Reuse in another building retains the component's history
+but requires consideration of the destination's requirements and conditions.
+
+Expiry, withdrawal, supersession and correction have different meanings. A historic
+measurement remains an observation after a certificate expires; supersession does
+not necessarily mean it was false. Preserve original records and associate later
+status or assessment records with them. Retention, access permissions and continuity
+of evidence availability are necessary alongside integrity and immutable references.
+
 ## Checks, approvals and signatures
 
 People inspect, check, approve and accept responsibility. The model supports
 identity, provenance, traceability and correction rather than attempting to
 replace those processes. Record the relevant author/observer, evidence, subject
 and scope so that checks and signatures can be meaningful. Errors remain possible.
+
+Project approvals form a web of scoped responsibilities, including the client,
+local jurisdiction authorities, regulators, inspectors, engineers and other
+relevant specialists. Their respective authority depends on the project and
+jurisdiction; this architecture does not impose a universal approval ladder.
+Client acceptance and regulatory approval address different obligations, and one
+decision need not replace another. Record who decided what, for which purpose,
+under what authority and conditions. ExoSett is a source of ideas and an information
+framework, not the project's design authority. Any applicable ExoSett patent
+licensing or fee arrangements are separate from engineering and regulatory approval.
 
 Design approvals concern identified definitions or design revisions. Site
 approvals concern a building and specified configuration; inspections and
@@ -182,13 +302,34 @@ revision. The building can identify the component revision supporting its accept
 installation; later component evidence remains separately discoverable. Processes
 must determine when new evidence changes the accepted building state or assessment.
 
+Applications presenting current condition or fitness must consider relevant later
+adverse evidence and withdrawn approvals, even while the building retains its
+historical installation reference. Historical reconstruction and current assessment
+are distinct uses of the record. How later evidence is discovered, evaluated and
+acted upon remains a process and implementation question.
+
+## Information and presentation
+
+The ExoSett documents collectively constitute the database: authoritative documents,
+their declared relationships and referenced evidence form the information record.
+Rendering and presentation are orthogonal to that record. Derived indexes, caches
+and database services may support access without replacing its authority or provenance.
+
+Different applications may present subsets for engineers, manufacturers, site
+operatives, inspectors or building managers, graphically, textually or otherwise.
+Users should not need to understand XML. The core information model should not be
+shaped unnecessarily around any one application's interface or rendering assumptions.
+Applications must disclose the scope of their interpretation and distinguish
+unknown, unsupported or unassessed information from a satisfactory result. A partial
+view must not present itself as a complete conformity assessment.
+
 ## Existing model and Sketch
 
-The current XML already distinguishes local module types from module placements,
+The retained 1.0.0 XML distinguishes local module types from module placements,
 explicit units from counts, module envelopes from cell dimensions, and core from
 application data. Preserve these useful distinctions.
 
-Current limitations requiring future changes are mandatory frame pairs, local
+Its limitations are mandatory frame pairs, local
 `xs:ID`/`xs:IDREF` references, descriptive rather than resolvable design references,
 and absence of physical assignments and lifecycle records. Existing placements
 must not be migrated into assertions of manufactured or installed assets without
@@ -203,13 +344,16 @@ does not require implementing a full document editor in Sketch.
 
 ## Findings and review checkpoint
 
-The [seven scenarios](information-model-examples.md) support the three concepts.
+The [worked scenarios](information-model-examples.md) support the three concepts.
 They expose no need for a fourth component-class category or an internal mutable
 event log. They do expose distinctions that schema work must preserve: qualified
 positions, physical identity, correction versus physical change, and explicit
 agreement between related snapshots.
 
-### Decisions needed before schema implementation
+### Original prototype decisions
+
+The following questions guided the bounded prototype; its contract and findings
+record the implemented choices. They do not authorise expansion of that contract.
 
 1. Choose the representation of document/revision/definition references and
    external physical identifiers after the focused standards investigation.
@@ -231,7 +375,32 @@ complete service and structural engineering vocabularies; full standards
 conformance; and a complete lifecycle-management application. Record limits when
 a scenario exceeds the initial supported scope.
 
-### Proposed sequence after review
+### Requirements and evidence review boundary
+
+Document the four design considerations, scoped responsibilities, the distinction
+between requirements/evidence/assessment/acceptance, immutable traceability and
+presentation independence now. These are architectural intentions beyond the
+bounded prototype, not new semantics for its existing XML fields or validation.
+
+Leave requirement granularity, installed-relationship identity, shared assessment
+representation, evidence discovery and applicability decisions explicitly open.
+Use worked scenarios to refine them before selecting a representation. Qualified
+specialists must determine verification methods, acceptance criteria, inspection
+provisions, permissible damage, reuse qualification and applicable approval powers.
+Defer new schemas, detailed engineering vocabularies, signatures, automated
+reassessment and workflow engines to separately scoped implementation work.
+
+The research stimulus was Ahmed, Gkantou and Bras,
+[Design for Disassembly Performance of Inter-Modular Connections in Modular Steel Buildings](https://link.springer.com/chapter/10.1007/978-3-032-34930-9_39)
+(2026). The four considerations and architectural principles here are ExoSett's
+interpretation, not claims attributed to those authors. Their comparative rankings
+concern conventional inter-module connections and are not qualification evidence
+for ExoSett's separate accommodation pods and primary structural frame.
+
+### Original prototype implementation sequence
+
+This sequence records the route to the existing bounded prototype. Further
+requirements-and-evidence implementation requires its own scope and review.
 
 1. Accept or revise this architecture and the example outcomes.
 2. Investigate the specific standards questions and settle the decisions above.

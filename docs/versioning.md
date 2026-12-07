@@ -28,6 +28,30 @@ The exact version appears both in a schema filename such as `exosett-model-1.0.0
 
 Schema development should be informed by practical experience. New subject areas may begin with a simple representation and become more formally structured after feedback from the people who use the specification. This continuing development does not create an automatic upgrade path for existing building specifications.
 
+## Requirements and evidence across document histories
+
+The architectural direction applies immutable issued revisions to Building Class,
+Building Instance and Component Instance Documents and their normative dependencies.
+Requirement identity must be distinguished from the exact immutable definition
+assessed. Evidence and assessments retain their subject, scope and applicable
+requirement references; a later definition does not silently inherit conformity.
+
+Historical evidence may support more than one revision where its applicability is
+established. Configuration, condition, intended use and requirement changes may
+require reassessment. A component retains its identity and history when moved, but
+acceptance in one building is not automatically acceptance in another.
+
+Preserve original assertions when later information corrects, supersedes or withdraws
+them. Expiry or changed conditions can limit reliance without erasing a historical
+observation. Recording and observation times are distinct from any validity period
+or conditions. Current assessment must consider relevant later evidence, while a
+historical query must retain the basis of the earlier conclusion.
+
+These principles guide future representation; they do not add fields, validation
+rules or new meanings to the bounded 2.0.0 contract. A future contract change remains
+subject to the schema-version policy above. The following project-history policy
+retains the terminology of the 1.0.0 building specification.
+
 ## Building specification history
 
 Each distinctly managed ExoSett building project should have its own Git repository. Its building specification should be committed from the outset so that the repository history records its development, including ordinary design changes and deliberate changes of schema version. Git is part of the project's information-management model, not merely a software-development convenience.

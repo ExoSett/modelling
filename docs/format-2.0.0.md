@@ -5,6 +5,13 @@ engineering standard. Read the [architecture](information-model.md),
 [executable fixtures](../examples/2.0.0/README.md) and
 [implementation findings](prototype-2.0.0-findings.md) alongside this contract.
 
+The architecture's December 2026 requirements-and-evidence principles describe
+future capabilities, not additional semantics of this candidate contract. Generic
+evidence links and recorded assessment statuses do not implement requirement-level
+coverage, installed-connection assessment, evidence expiry/withdrawal processing or
+current-fitness determination. No new XML or validation rules follow from that
+documentation revision.
+
 ## Run validation
 
 Requires Python 3.10+ and `xmllint` from libxml2. No Python package installation is

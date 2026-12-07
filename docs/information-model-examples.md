@@ -1,6 +1,6 @@
 # Information-model worked examples
 
-Status: illustrative semantics for review, 16 November 2026. These examples are
+Status: illustrative semantics for review, revised 7 December 2026. These examples are
 not XML, schema-valid fixtures, engineering specifications or proposed identifier
 syntax. They accompany the [architecture](information-model.md).
 
@@ -235,6 +235,84 @@ identities. Name-based matching must not join E/e-c to F/f-c or infer a physical
 component change. Validate only the declared illustrative scope, not an invented
 complete inventory of structural works.
 
+## 8. Verify an installed connection
+
+This and the following scenarios extend the conceptual architecture only. They
+are not additions to the executable 2.0.0 fixtures or claims of supported XML.
+
+A class document expresses the intention that correct engagement of a critical
+connection must be verifiable. The qualified design process subsequently defines
+requirement R in Class@2, including an appropriate verification method and acceptance
+criteria. No method or engineering values are invented by this example.
+
+Building G records a particular installed relationship between physical components
+U and V. Report E identifies the inspected relationship, relevant configuration,
+observation, method and observer. An assessment identifies Class@2/R and explains
+what E establishes and any limitations. The responsible party records its scoped
+acceptance separately from the observation and assessment.
+
+E may be referenced by the building and both component records without copying
+the report. The component references preserve relevant history; they do not imply
+that E qualifies either item for every future connection. A connector's manufacturing
+certificate or a design qualification test supports different claims from E.
+
+**Check:** both participants, installation context, exact requirement and decision
+scope are identifiable. Failed or inconclusive verification remains visible.
+Removing and reinstalling U and V requires consideration of the new installation,
+even if the positions and physical identities are unchanged.
+
+## 9. Change a requirement without rewriting an assessment
+
+Report E supports an assessment against Class@2/R. Class@3 revises R materially.
+Publishing Class@3 neither changes the building's adopted design nor retrospectively
+turns E into evidence of satisfaction of the revised requirement.
+
+If the building adopts Class@3, the responsible assessor determines whether E can
+support the revised requirement, whether additional evidence is needed, or whether
+the matter remains unassessed. An explicit assessment can reuse E where justified.
+An unrelated editorial change need not cause another physical inspection.
+
+**Check:** the original conclusion remains reproducible against Class@2/R. Any new
+conclusion identifies Class@3/R and its basis. No conformity status is inherited
+merely because the requirement has the same continuing identity.
+
+## 10. Discover adverse evidence after installation
+
+Building G retains Component-U@4 as the revision supporting accepted installation.
+A later inspection recorded with Component-U@5 identifies a defect relevant to
+continued use. The installation reference remains a truthful historical reference;
+it must not cause an application to conceal the later finding when presenting
+current condition or fitness.
+
+The relevant parties assess the finding and record decisions, restrictions and
+any resulting building assessment revision. Merely recording the finding is not
+evidence that it has been resolved. An expired or withdrawn approval remains in
+history with its later status; its original contents are not edited away.
+
+**Check:** historical and current views answer different questions. A current view
+discloses the adverse or unresolved finding; failure to discover later evidence
+cannot be treated as proof that none exists. This scenario does not prescribe
+inspection intervals, remedies or an automated notification service.
+
+## 11. Reuse with shared evidence and destination-specific acceptance
+
+Component U is removed from G and proposed for Building H. Its immutable manufacture,
+inspection and repair records remain associated with U. H may reference those same
+artefacts, but their scope and applicability must be assessed against H's adopted
+requirements, intended use and relevant conditions. Previous acceptance in G is
+not acceptance in H.
+
+The assessment may conclude that existing evidence is sufficient, require additional
+work, record a failure, or remain inconclusive. Any required replacement of consumable
+parts and its verification is determined by the qualified specification, not guessed
+from the fact that the main component is reusable. Client acceptance, engineering
+decisions and jurisdictional approvals retain their separate scopes; none is an
+ExoSett-issued design approval.
+
+**Check:** physical identity and history travel with U, while the destination's
+assessment and acceptance are explicit. Missing evidence is disclosed. Shared
+artefacts are referenced without treating their previous use as blanket approval.
+
 ## Outcomes for review
 
 These scenarios require immutable, qualified references and clear snapshot
@@ -242,9 +320,8 @@ assertions, but do not require an event-sourcing platform, signature implementat
 or inheritance. Publication sets above are explanatory bindings of revisions;
 their representation is deliberately open.
 
-The important remaining choices are recorded in the architecture's review
-checkpoint: reference syntax and resolution, scope/validation, time and correction
-fields, coordinated acceptance, assignment cardinality and compatibility with the
-existing format. The examples should become acceptance fixtures only after those
-choices are reviewed. The [2.0.0 plan](implementation-plan-2.0.0.md) maps all seven
-scenarios to positive and negative acceptance cases.
+The [2.0.0 plan](implementation-plan-2.0.0.md) mapped the original seven scenarios
+to acceptance cases; the prototype contract and findings record the implemented
+choices. Scenarios 8–11 leave requirement granularity, relationship identity,
+assessment representation and evidence discovery open. They require further review
+before any new executable fixtures or contract changes are proposed.
