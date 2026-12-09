@@ -1,5 +1,7 @@
 import {
   DEFAULT_MODEL,
+  serviceDepthForModel,
+  validateServiceDepth,
   podForModel,
   podPresetIndex,
   validatePod,
@@ -32,7 +34,9 @@ const LAYOUT_TO_QUERY: Record<BuildingLayout, string> = {
 export function modelFromUrl(url: URL, warn: (message: string) => void = () => {}): SketchModel {
   if (!url.search) return { ...DEFAULT_MODEL };
   const podKeys = ['pod_length', 'pod_width', 'pod_height'];
-  const keys = Array.from(url.searchParams.keys()).filter((key) => !podKeys.includes(key));
+  const keys = Array.from(url.searchParams.keys()).filter(
+    (key) => !podKeys.includes(key) && key !== 'service_depth',
+  );
   if (
     keys.length !== QUERY_KEYS.length + (url.searchParams.has('module') ? 1 : 0) ||
     (url.searchParams.has('module') &&
@@ -78,6 +82,16 @@ export function modelFromUrl(url: URL, warn: (message: string) => void = () => {
         warn('Pod dimensions are invalid. Using the ISO default.');
       }
     }
+    if (url.searchParams.has('service_depth')) {
+      try {
+        if (url.searchParams.getAll('service_depth').length !== 1)
+          throw new Error('Duplicate depth');
+        const serviceDepth = validateServiceDepth(Number(url.searchParams.get('service_depth')));
+        if (serviceDepth !== 1.6) candidate.serviceDepth = serviceDepth;
+      } catch {
+        warn('Service frame depth is invalid. Using 1.6 m.');
+      }
+    }
     const validated = validateModel(candidate);
     return validated.roof === roof ? validated : { ...DEFAULT_MODEL };
   } catch {
@@ -101,5 +115,6 @@ export function urlForModel(baseUrl: URL, model: SketchModel, moduleState: Modul
   url.searchParams.set('pod_length', String(pod.depth));
   url.searchParams.set('pod_width', String(pod.width));
   url.searchParams.set('pod_height', String(pod.height));
+  url.searchParams.set('service_depth', String(serviceDepthForModel(model)));
   return url;
 }

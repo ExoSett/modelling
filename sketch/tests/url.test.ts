@@ -48,7 +48,7 @@ describe('Sketch URLs', () => {
       roof: 'space-frame',
     });
     expect(url.href).toBe(
-      'https://example.com/sketch/?layout=2&h=2&w=9&d=5&roof=space-frame&accommodation_facade=none&module=1&pod_length=6.058&pod_width=2.438&pod_height=2.896',
+      'https://example.com/sketch/?layout=2&h=2&w=9&d=5&roof=space-frame&accommodation_facade=none&module=1&pod_length=6.058&pod_width=2.438&pod_height=2.896&service_depth=1.6',
     );
   });
 });

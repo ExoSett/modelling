@@ -71,8 +71,7 @@ width, height order. Non-ISO presets are illustrative, not industry standards.
 One pod envelope applies throughout the building. Accommodation bay width is
 pod width + 0.360 m, depth is pod length − 0.140 m, and height is pod height +
 0.591 m. These fixed illustrative offsets preserve the original geometry.
-Service bays share width and height; their depth remains independently fixed
-at 1.6 m in this release.
+Service bays share width and height; their depth is independently configurable from 1.5 to 5 m, defaulting to 1.6 m.
 
 Links save numeric metre values in `pod_length`, `pod_width`, `pod_height`.
 Old links retain the ISO envelope. Numeric matches display the preset name;
@@ -86,3 +85,13 @@ uses the first pod definition, and warns when extra pod definitions, placements,
 or differing frame geometry are omitted. Sketch remains a subset importer;
 unsupported grid/layout structures still produce an error. The example pod is
 presentation only and is not exported as a module placement.
+
+### Service frame depth
+
+The numeric Service frame depth (m) field accepts 1.5–5 inclusive, including
+arbitrary decimals. It applies throughout the building independently of pod size.
+Invalid or empty input is highlighted and leaves the last valid model unchanged.
+Links store `service_depth` in metres; older links default to 1.6 m. Invalid or
+duplicate loaded values warn and fall back to 1.6 m. XML stores depth in each
+service frame's core cell dimensions; import uses the first service frame's depth,
+converts units, and warns if other frames differ. No schema change is required.

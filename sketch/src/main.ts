@@ -1,6 +1,7 @@
 import './styles.css';
 import {
   geometryForModel,
+  serviceDepthForModel,
   POD_PRESETS,
   podForModel,
   podPresetIndex,
@@ -74,6 +75,18 @@ podControl.innerHTML = `<label for="pod-size">Pod size</label>
 facadeSelect.parentElement?.after(podControl);
 const podSelect = element<HTMLSelectElement>('pod-size');
 const podHelp = element<HTMLElement>('pod-size-help');
+const serviceControl = document.createElement('div');
+serviceControl.className = 'facade-control';
+serviceControl.innerHTML = `<label for="service-depth">Service frame depth (m)</label>
+  <input id="service-depth" type="number" min="${LIMITS.minServiceDepth}" max="${LIMITS.maxServiceDepth}" step="any" required aria-describedby="service-depth-help">
+  <p id="service-depth-help">1.5–5 m. Independent of pod size.</p>`;
+podControl.after(serviceControl);
+const serviceDepthInput = element<HTMLInputElement>('service-depth');
+serviceDepthInput.addEventListener('input', () => {
+  serviceDepthInput.setAttribute('aria-invalid', String(!serviceDepthInput.checkValidity()));
+  rebuildFromInputs();
+});
+
 function updatePodControl(): void {
   const pod = podForModel(model);
   const selected = podPresetIndex(pod);
@@ -182,6 +195,8 @@ function updateDepthControl(layout = model.layout ?? 'single'): void {
 }
 
 function writeInputs(): void {
+  serviceDepthInput.value = String(serviceDepthForModel(model));
+  serviceDepthInput.removeAttribute('aria-invalid');
   updatePodControl();
   widthInput.value = String(model.cellsWide);
   heightInput.value = String(model.cellsHigh);
@@ -194,6 +209,7 @@ function writeInputs(): void {
 
 function readInputs(): SketchModel | undefined {
   if (
+    !serviceDepthInput.checkValidity() ||
     !widthInput.checkValidity() ||
     !heightInput.checkValidity() ||
     !depthInput.checkValidity() ||
@@ -209,6 +225,7 @@ function readInputs(): SketchModel | undefined {
     cellsWide,
     cellsHigh,
     pod: model.pod,
+    serviceDepth: serviceDepthInput.valueAsNumber,
     layout: layoutSelect.value,
     depth,
     facade: model.facade,

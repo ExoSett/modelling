@@ -3,6 +3,8 @@ export const SKETCH_NAMESPACE = 'https://www.exosett.com/xml/app/sketch';
 export const FORMAT_VERSION = '1.0.0';
 
 export const LIMITS = {
+  minServiceDepth: 1.5,
+  maxServiceDepth: 5,
   minWide: 1,
   maxWide: 20,
   minHigh: 1,
@@ -61,7 +63,7 @@ export function podForModel(model: Pick<SketchModel, 'pod'>): PodDimensions {
   return model.pod ?? DIMENSIONS_METRES.module1CCC;
 }
 
-export function geometryForModel(model: Pick<SketchModel, 'pod'>) {
+export function geometryForModel(model: Pick<SketchModel, 'pod' | 'serviceDepth'>) {
   const pod = validatePod(podForModel(model));
   const accommodationCell = {
     width: Number((pod.width + 0.36).toFixed(12)),
@@ -70,9 +72,20 @@ export function geometryForModel(model: Pick<SketchModel, 'pod'>) {
   };
   return {
     accommodationCell,
-    serviceCell: { ...accommodationCell, depth: 1.6 },
+    serviceCell: { ...accommodationCell, depth: serviceDepthForModel(model) },
     interFrameGap: 0.3,
   };
+}
+
+export function validateServiceDepth(value: number): number {
+  if (!Number.isFinite(value) || value < LIMITS.minServiceDepth || value > LIMITS.maxServiceDepth) {
+    throw new Error('Service frame depth must be between 1.5 and 5 m.');
+  }
+  return value;
+}
+
+export function serviceDepthForModel(model: Pick<SketchModel, 'serviceDepth'>): number {
+  return validateServiceDepth(model.serviceDepth ?? DIMENSIONS_METRES.serviceCell.depth);
 }
 
 export interface Vector3Data {
@@ -99,6 +112,7 @@ export interface FacadeState {
 }
 
 export interface SketchModel {
+  serviceDepth?: number;
   pod?: PodDimensions;
   cellsWide: number;
   cellsHigh: number;
@@ -172,6 +186,7 @@ export function validateCellCount(
 }
 
 export function validateModel(model: SketchModel): SketchModel {
+  serviceDepthForModel(model);
   if (model.pod) validatePod(model.pod);
   const layout = model.layout ?? 'single';
   if (!isBuildingLayout(layout)) throw new Error('Building layout is unsupported.');

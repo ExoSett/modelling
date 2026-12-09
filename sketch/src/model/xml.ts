@@ -1,5 +1,6 @@
 import {
   geometryForModel,
+  validateServiceDepth,
   podForModel,
   podPresetIndex,
   validatePod,
@@ -180,12 +181,25 @@ export function parseSketchXml(
   ) {
     warn(COMPLEX_WARNING);
   }
+  let serviceDepth: number | undefined;
+  try {
+    const dimensions = requiredElement(
+      requiredElement(framePairs[0]!, MODEL_NAMESPACE, 'serviceFrame'),
+      MODEL_NAMESPACE,
+      'cellDimensions',
+    );
+    serviceDepth = validateServiceDepth(dimensionsFromXml(dimensions).depth);
+    if (serviceDepth === 1.6) serviceDepth = undefined;
+  } catch {
+    warn('Service frame depth is invalid. Using 1.6 m.');
+  }
   const facade = facadeFromXml(document);
   const roof = roofFromXml(document, layout);
   const result: SketchModel = {
     cellsWide,
     cellsHigh,
     ...(pod ? { pod } : {}),
+    ...(serviceDepth !== undefined ? { serviceDepth } : {}),
     ...layout,
     ...(facade ? { facade } : {}),
     roof,
@@ -202,19 +216,24 @@ export function parseSketchXml(
       ['accommodationFrame', geometry.accommodationCell],
       ['serviceFrame', geometry.serviceCell],
     ] as const) {
-      const actual = dimensionsFromXml(
-        requiredElement(
-          requiredElement(pair, MODEL_NAMESPACE, name),
-          MODEL_NAMESPACE,
-          'cellDimensions',
-        ),
-      );
-      if (
-        (['width', 'depth', 'height'] as const).some(
-          (axis) => Math.abs(actual[axis] - dimensions[axis]) > 1e-9,
+      try {
+        const actual = dimensionsFromXml(
+          requiredElement(
+            requiredElement(pair, MODEL_NAMESPACE, name),
+            MODEL_NAMESPACE,
+            'cellDimensions',
+          ),
+        );
+        if (
+          (['width', 'depth', 'height'] as const).some(
+            (axis) => Math.abs(actual[axis] - dimensions[axis]) > 1e-9,
+          )
         )
-      )
+          warn(COMPLEX_WARNING);
+      } catch (error) {
+        if (name !== 'serviceFrame') throw error;
         warn(COMPLEX_WARNING);
+      }
     }
     const actual = requiredElement(pair, MODEL_NAMESPACE, 'placement');
     const wanted = requiredElement(expectedPairsXml[index]!, MODEL_NAMESPACE, 'placement');
