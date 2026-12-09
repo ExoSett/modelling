@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  DIMENSIONS_METRES,
+  geometryForModel,
   FACADE_STYLES,
   type FacadeStyleId,
   type SketchModel,
@@ -200,8 +200,8 @@ function addBalcony(group: THREE.Group, width: number): void {
   }
 }
 
-function buildCellFacade(styleId: FacadeStyleId): THREE.Group {
-  const cell = DIMENSIONS_METRES.accommodationCell;
+function buildCellFacade(styleId: FacadeStyleId, model: SketchModel): THREE.Group {
+  const cell = geometryForModel(model).accommodationCell;
   const style = FACADE_STYLES.find((candidate) => candidate.id === styleId);
   if (!style) throw new Error(`Unknown facade style: ${styleId}`);
 
@@ -234,10 +234,10 @@ export function buildFacades(model: SketchModel): THREE.Group | undefined {
 
   const facades = new THREE.Group();
   facades.name = 'facades';
-  const cell = DIMENSIONS_METRES.accommodationCell;
+  const cell = geometryForModel(model).accommodationCell;
   for (let x = 0; x < model.cellsWide; x += 1) {
     for (let z = 0; z < model.cellsHigh; z += 1) {
-      const facade = buildCellFacade(model.facade.styleId);
+      const facade = buildCellFacade(model.facade.styleId, model);
       facade.position.set(x * cell.width, 0, z * cell.height);
       facades.add(facade);
     }

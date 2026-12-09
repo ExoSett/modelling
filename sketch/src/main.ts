@@ -1,6 +1,9 @@
 import './styles.css';
 import {
-  DIMENSIONS_METRES,
+  geometryForModel,
+  POD_PRESETS,
+  podForModel,
+  podPresetIndex,
   BUILDING_LAYOUTS,
   FACADE_STYLES,
   ROOF_TYPES,
@@ -59,7 +62,47 @@ const status = element<HTMLOutputElement>('status');
 const modelSize = element<HTMLElement>('model-size');
 const webglError = element<HTMLElement>('webgl-error');
 
-let model: SketchModel = modelFromUrl(new URL(window.location.href));
+const startupWarnings: string[] = [];
+let model: SketchModel = modelFromUrl(new URL(window.location.href), (message) =>
+  startupWarnings.push(message),
+);
+const podControl = document.createElement('div');
+podControl.className = 'facade-control';
+podControl.innerHTML = `<label for="pod-size">Pod size</label>
+  <select id="pod-size" aria-describedby="pod-size-help"></select>
+  <p id="pod-size-help" class="help"></p>`;
+facadeSelect.parentElement?.after(podControl);
+const podSelect = element<HTMLSelectElement>('pod-size');
+const podHelp = element<HTMLElement>('pod-size-help');
+function updatePodControl(): void {
+  const pod = podForModel(model);
+  const selected = podPresetIndex(pod);
+  podSelect.replaceChildren();
+  for (const [index, preset] of POD_PRESETS.entries()) {
+    podSelect.add(new Option(preset.name, String(index)));
+  }
+  if (selected < 0) {
+    const custom = new Option('Custom', '-1');
+    custom.disabled = true;
+    podSelect.add(custom);
+  }
+  podSelect.value = String(selected);
+  const reference = document.querySelector('.model-facts dd');
+  if (reference) reference.textContent = selected < 0 ? 'Custom' : POD_PRESETS[selected]!.name;
+  podHelp.textContent = `${pod.depth} × ${pod.width} × ${pod.height} m (length × width × height). Non-ISO sizes are illustrative.`;
+}
+podSelect.addEventListener('change', () => {
+  const preset = POD_PRESETS[Number(podSelect.value)];
+  if (!preset) return;
+  const next = readInputs();
+  if (!next) {
+    updatePodControl();
+    return;
+  }
+  model = { ...next, pod: { ...preset.dimensions } };
+  rebuildFromInputs();
+  updatePodControl();
+});
 let renderer: SketchRenderer | undefined;
 let extensionActive = false;
 const greeting = document.createElement('p');
@@ -92,7 +135,7 @@ function updateModuleControls(): void {
       : 'Withdraw pod';
   moduleHelp.textContent = model.facade
     ? 'Remove facades to move the example pod.'
-    : 'One illustrative 1CCC accommodation pod; not a placed pod in saved XML.';
+    : 'One illustrative accommodation pod; not a placed pod in saved XML.';
 }
 showModule.addEventListener('change', () => renderer?.showModule(showModule.checked));
 moveModule.addEventListener('click', () => renderer?.moveModule());
@@ -103,8 +146,8 @@ function announce(message: string, error = false): void {
 }
 
 function updateFacts(): void {
-  const width = model.cellsWide * DIMENSIONS_METRES.accommodationCell.width;
-  const height = model.cellsHigh * DIMENSIONS_METRES.accommodationCell.height;
+  const width = model.cellsWide * geometryForModel(model).accommodationCell.width;
+  const height = model.cellsHigh * geometryForModel(model).accommodationCell.height;
   modelSize.textContent = `${width.toFixed(1)} × ${height.toFixed(1)} m`;
 }
 
@@ -139,6 +182,7 @@ function updateDepthControl(layout = model.layout ?? 'single'): void {
 }
 
 function writeInputs(): void {
+  updatePodControl();
   widthInput.value = String(model.cellsWide);
   heightInput.value = String(model.cellsHigh);
   layoutSelect.value = model.layout ?? 'single';
@@ -164,6 +208,7 @@ function readInputs(): SketchModel | undefined {
   return {
     cellsWide,
     cellsHigh,
+    pod: model.pod,
     layout: layoutSelect.value,
     depth,
     facade: model.facade,
@@ -295,13 +340,14 @@ fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
   if (!file || !renderer) return;
   try {
-    const loaded = parseSketchXml(await file.text());
+    const warnings: string[] = [];
+    const loaded = parseSketchXml(await file.text(), (message) => warnings.push(message));
     leaveExtension();
     model = loaded;
     writeInputs();
     renderer.setModel(model, model.camera);
     updateFacts();
-    announce(`Loaded ${file.name}`);
+    announce([`Loaded ${file.name}`, ...new Set(warnings)].join(' '));
   } catch (error) {
     announce(error instanceof Error ? error.message : 'The XML file could not be loaded.', true);
   } finally {
@@ -334,6 +380,7 @@ try {
   announce(
     `${BUILDING_LAYOUTS.find((layout) => layout.id === model.layout)?.label}: ${model.cellsHigh} high × ${model.cellsWide} wide${model.layout === 'single' ? '' : ` × ${model.depth} deep`}`,
   );
+  if (startupWarnings.length && !extensionActive) announce(startupWarnings.join(' '));
 } catch (error) {
   console.error(error);
   webglError.hidden = false;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIMENSIONS_METRES } from '../model/model';
+import { DIMENSIONS_METRES, geometryForModel, podForModel, type SketchModel } from '../model/model';
 
 const cell = DIMENSIONS_METRES.accommodationCell;
 const envelope = DIMENSIONS_METRES.module1CCC;
@@ -23,7 +23,20 @@ export const MODULE_CORNERS = [0, 1].flatMap((x) =>
 const shellMaterial = new THREE.MeshStandardMaterial({ color: 0xd8cfb9, roughness: 0.8 });
 const cornerMaterial = new THREE.MeshStandardMaterial({ color: 0x565b5d, roughness: 0.6 });
 
-export function buildExampleModule(): { group: THREE.Group; module: THREE.Group } {
+export function buildExampleModule(model: Pick<SketchModel, 'pod'> = {}) {
+  const cell = geometryForModel(model).accommodationCell;
+  const envelope = podForModel(model);
+  const corners = [0, 1].flatMap((x) =>
+    [0, 1].map((y) => ({
+      node: new THREE.Vector3(x * cell.width, y * cell.depth, NODE_HALF),
+      corner: new THREE.Vector3(
+        (cell.width - envelope.width) / 2 + x * envelope.width,
+        (cell.depth - envelope.depth) / 2 + y * envelope.depth,
+        MODULE_BASE,
+      ),
+    })),
+  );
+
   const group = new THREE.Group();
   group.name = 'example-module';
   const module = new THREE.Group();
@@ -37,7 +50,7 @@ export function buildExampleModule(): { group: THREE.Group; module: THREE.Group 
   shell.castShadow = true;
   shell.receiveShadow = true;
   module.add(shell);
-  for (const { node, corner } of MODULE_CORNERS) {
+  for (const { node, corner } of corners) {
     const shoe = new THREE.Mesh(
       new THREE.BoxGeometry(Math.abs(corner.x - node.x) + 0.12, 0.19, SHOE_THICKNESS),
       cornerMaterial,
@@ -56,5 +69,5 @@ export function buildExampleModule(): { group: THREE.Group; module: THREE.Group 
     }
   }
   group.add(module);
-  return { group, module };
+  return { group, module, travel: envelope.depth + 0.5 };
 }

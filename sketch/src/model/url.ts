@@ -1,5 +1,8 @@
 import {
   DEFAULT_MODEL,
+  podForModel,
+  podPresetIndex,
+  validatePod,
   isFacadeStyleId,
   isRoofType,
   validateModel,
@@ -26,9 +29,10 @@ const LAYOUT_TO_QUERY: Record<BuildingLayout, string> = {
   quadrangle: '4',
 };
 
-export function modelFromUrl(url: URL): SketchModel {
+export function modelFromUrl(url: URL, warn: (message: string) => void = () => {}): SketchModel {
   if (!url.search) return { ...DEFAULT_MODEL };
-  const keys = Array.from(url.searchParams.keys());
+  const podKeys = ['pod_length', 'pod_width', 'pod_height'];
+  const keys = Array.from(url.searchParams.keys()).filter((key) => !podKeys.includes(key));
   if (
     keys.length !== QUERY_KEYS.length + (url.searchParams.has('module') ? 1 : 0) ||
     (url.searchParams.has('module') &&
@@ -54,6 +58,26 @@ export function modelFromUrl(url: URL): SketchModel {
       roof,
       ...(facade === 'none' ? {} : { facade: { styleId: facade } }),
     };
+    if (podKeys.some((key) => url.searchParams.has(key))) {
+      try {
+        if (
+          podKeys.some(
+            (key) =>
+              url.searchParams.getAll(key).length !== 1 || !url.searchParams.get(key)?.trim(),
+          )
+        ) {
+          throw new Error('Incomplete pod dimensions');
+        }
+        const pod = validatePod({
+          depth: Number(url.searchParams.get('pod_length')),
+          width: Number(url.searchParams.get('pod_width')),
+          height: Number(url.searchParams.get('pod_height')),
+        });
+        if (podPresetIndex(pod) !== 0) candidate.pod = pod;
+      } catch {
+        warn('Pod dimensions are invalid. Using the ISO default.');
+      }
+    }
     const validated = validateModel(candidate);
     return validated.roof === roof ? validated : { ...DEFAULT_MODEL };
   } catch {
@@ -73,5 +97,9 @@ export function urlForModel(baseUrl: URL, model: SketchModel, moduleState: Modul
   url.searchParams.set('roof', model.roof ?? 'none');
   url.searchParams.set('accommodation_facade', model.facade?.styleId ?? 'none');
   url.searchParams.set('module', String(moduleState));
+  const pod = validatePod(podForModel(model));
+  url.searchParams.set('pod_length', String(pod.depth));
+  url.searchParams.set('pod_width', String(pod.width));
+  url.searchParams.set('pod_height', String(pod.height));
   return url;
 }

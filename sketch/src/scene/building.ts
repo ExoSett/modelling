@@ -1,65 +1,19 @@
 import * as THREE from 'three';
-import { DIMENSIONS_METRES, type SketchModel } from '../model/model';
+import { geometryForModel, type SketchModel } from '../model/model';
 import { buildFramePair, disposeFramePair } from './frame-pair';
 import { buildRoof, type RoofFootprint } from './roofs';
 
-export interface PairPlacement {
-  x: number;
-  y: number;
-  rotation: number;
-  includeService: boolean;
-  cellsWide: number;
-}
-
-export function pairPlacements(model: SketchModel): PairPlacement[] {
-  const layout = model.layout ?? 'single';
-  const depth = model.depth ?? (layout === 'quadrangle' ? 1 : 0);
-  const pairDepth =
-    DIMENSIONS_METRES.accommodationCell.depth +
-    DIMENSIONS_METRES.interFrameGap +
-    DIMENSIONS_METRES.serviceCell.depth;
-
-  if (layout === 'single') {
-    return [{ x: 0, y: 0, rotation: 0, includeService: true, cellsWide: model.cellsWide }];
-  }
-
-  if (layout === 'double') {
-    const separation =
-      depth === 0
-        ? pairDepth - DIMENSIONS_METRES.serviceCell.depth
-        : pairDepth + depth * DIMENSIONS_METRES.accommodationCell.width;
-    return [
-      { x: 0, y: -separation / 2, rotation: 0, includeService: true, cellsWide: model.cellsWide },
-      {
-        x: 0,
-        y: separation / 2,
-        rotation: 180,
-        includeService: depth !== 0,
-        cellsWide: model.cellsWide,
-      },
-    ];
-  }
-
-  const frontWidth = model.cellsWide * DIMENSIONS_METRES.accommodationCell.width;
-  const sideWidth = depth * DIMENSIONS_METRES.accommodationCell.width;
-  const xOffset = frontWidth / 2 + pairDepth / 2;
-  const yOffset = sideWidth / 2 + pairDepth / 2;
-  return [
-    { x: 0, y: -yOffset, rotation: 0, includeService: true, cellsWide: model.cellsWide },
-    { x: xOffset, y: 0, rotation: 90, includeService: true, cellsWide: depth },
-    { x: 0, y: yOffset, rotation: 180, includeService: true, cellsWide: model.cellsWide },
-    { x: -xOffset, y: 0, rotation: 270, includeService: true, cellsWide: depth },
-  ];
-}
+import { pairPlacements } from '../model/placement';
+export { pairPlacements } from '../model/placement';
 
 export function buildingFootprint(model: SketchModel): RoofFootprint {
   const depth =
-    DIMENSIONS_METRES.accommodationCell.depth +
-    DIMENSIONS_METRES.interFrameGap +
-    DIMENSIONS_METRES.serviceCell.depth;
+    geometryForModel(model).accommodationCell.depth +
+    geometryForModel(model).interFrameGap +
+    geometryForModel(model).serviceCell.depth;
   const bounds = new THREE.Box2();
   for (const placement of pairPlacements(model)) {
-    const width = placement.cellsWide * DIMENSIONS_METRES.accommodationCell.width;
+    const width = placement.cellsWide * geometryForModel(model).accommodationCell.width;
     const angle = THREE.MathUtils.degToRad(placement.rotation);
     for (const x of [-width / 2, width / 2]) {
       for (const y of [-depth / 2, depth / 2]) {

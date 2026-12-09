@@ -1,5 +1,9 @@
 import {
-  DIMENSIONS_METRES,
+  geometryForModel,
+  podForModel,
+  podPresetIndex,
+  validatePod,
+  type PodDimensions,
   FORMAT_VERSION,
   isFacadeStyleId,
   isBuildingLayout,
@@ -12,7 +16,17 @@ import {
   type SketchModel,
   validateCellCount,
 } from './model';
-import { pairPlacements } from '../scene/building';
+import { pairPlacements } from './placement';
+
+const COMPLEX_WARNING =
+  'This specification is too complex for Sketch. Some detail has been omitted.';
+
+function dimensionsFromXml(element: Element): PodDimensions {
+  const scale = { m: 1, cm: 0.01, mm: 0.001 }[element.getAttribute('unit') ?? ''];
+  if (!scale) throw new Error('Unsupported dimension unit.');
+  const read = (axis: string) => Number((requiredNumber(element, axis) * scale).toFixed(12));
+  return { width: read('width'), depth: read('depth'), height: read('height') };
+}
 
 const XMLNS_NAMESPACE = 'http://www.w3.org/2000/xmlns/';
 
@@ -98,7 +112,10 @@ function roofFromXml(
   return type;
 }
 
-export function parseSketchXml(xml: string): SketchModel {
+export function parseSketchXml(
+  xml: string,
+  warn: (message: string) => void = () => {},
+): SketchModel {
   const document = new DOMParser().parseFromString(xml, 'application/xml');
   const parserError = document.getElementsByTagName('parsererror')[0];
   if (parserError) throw new Error('The selected file is not well-formed XML.');
@@ -146,16 +163,75 @@ export function parseSketchXml(xml: string): SketchModel {
     }
   }
 
+  const types = document.getElementsByTagNameNS(MODEL_NAMESPACE, 'accommodationModuleType');
+  let pod: PodDimensions | undefined;
+  if (types.length) {
+    try {
+      const dimensions = requiredElement(types[0]!, MODEL_NAMESPACE, 'dimensions');
+      pod = validatePod(dimensionsFromXml(dimensions));
+      if (podPresetIndex(pod) === 0) pod = undefined;
+    } catch {
+      warn('Pod dimensions are invalid. Using the ISO default.');
+    }
+  }
+  if (
+    types.length > 1 ||
+    document.getElementsByTagNameNS(MODEL_NAMESPACE, 'modulePlacement').length
+  ) {
+    warn(COMPLEX_WARNING);
+  }
   const facade = facadeFromXml(document);
   const roof = roofFromXml(document, layout);
-  return {
+  const result: SketchModel = {
     cellsWide,
     cellsHigh,
+    ...(pod ? { pod } : {}),
     ...layout,
     ...(facade ? { facade } : {}),
     roof,
     camera: cameraFromXml(document),
   };
+  const geometry = geometryForModel(result);
+  const expected = documentForModel(
+    result,
+    result.camera ?? { position: { x: 0, y: 0, z: 0 }, target: { x: 0, y: 0, z: 0 } },
+  );
+  const expectedPairsXml = expected.getElementsByTagNameNS(MODEL_NAMESPACE, 'framePair');
+  for (const [index, pair] of Array.from(framePairs).entries()) {
+    for (const [name, dimensions] of [
+      ['accommodationFrame', geometry.accommodationCell],
+      ['serviceFrame', geometry.serviceCell],
+    ] as const) {
+      const actual = dimensionsFromXml(
+        requiredElement(
+          requiredElement(pair, MODEL_NAMESPACE, name),
+          MODEL_NAMESPACE,
+          'cellDimensions',
+        ),
+      );
+      if (
+        (['width', 'depth', 'height'] as const).some(
+          (axis) => Math.abs(actual[axis] - dimensions[axis]) > 1e-9,
+        )
+      )
+        warn(COMPLEX_WARNING);
+    }
+    const actual = requiredElement(pair, MODEL_NAMESPACE, 'placement');
+    const wanted = requiredElement(expectedPairsXml[index]!, MODEL_NAMESPACE, 'placement');
+    const scale = { m: 1, cm: 0.01, mm: 0.001 }[actual.getAttribute('unit') ?? ''];
+    if (
+      !scale ||
+      ['x', 'y', 'z', 'rotation'].some(
+        (axis) =>
+          Math.abs(
+            requiredNumber(actual, axis) * (axis === 'rotation' ? 1 : scale) -
+              requiredNumber(wanted, axis),
+          ) > 1e-6,
+      )
+    )
+      warn(COMPLEX_WARNING);
+  }
+  return result;
 }
 
 export function createSketchXml(model: SketchModel, camera: CameraState): string {
@@ -205,15 +281,15 @@ function documentForModel(model: SketchModel, camera: CameraState): XMLDocument 
 
   const framePairs = document.createElementNS(MODEL_NAMESPACE, 'framePairs');
   const pairPhysicalDepth =
-    DIMENSIONS_METRES.accommodationCell.depth +
-    DIMENSIONS_METRES.interFrameGap +
-    DIMENSIONS_METRES.serviceCell.depth;
+    geometryForModel(model).accommodationCell.depth +
+    geometryForModel(model).interFrameGap +
+    geometryForModel(model).serviceCell.depth;
   for (const [index, pairPlacement] of pairPlacements(normalizedModel).entries()) {
     const framePair = document.createElementNS(MODEL_NAMESPACE, 'framePair');
     framePair.setAttribute('id', `frame-pair-${index + 1}`);
     const placement = document.createElementNS(MODEL_NAMESPACE, 'placement');
     const angle = (pairPlacement.rotation * Math.PI) / 180;
-    const localX = -(pairPlacement.cellsWide * DIMENSIONS_METRES.accommodationCell.width) / 2;
+    const localX = -(pairPlacement.cellsWide * geometryForModel(model).accommodationCell.width) / 2;
     const localY = -pairPhysicalDepth / 2;
     const x = pairPlacement.x + localX * Math.cos(angle) - localY * Math.sin(angle);
     const y = pairPlacement.y + localX * Math.sin(angle) + localY * Math.cos(angle);
@@ -227,10 +303,10 @@ function documentForModel(model: SketchModel, camera: CameraState): XMLDocument 
     grid.setAttribute('depthCells', '1');
     const accommodation = document.createElementNS(MODEL_NAMESPACE, 'accommodationFrame');
     accommodation.setAttribute('id', `accommodation-frame-${index + 1}`);
-    addDimensions(document, accommodation, DIMENSIONS_METRES.accommodationCell);
+    addDimensions(document, accommodation, geometryForModel(model).accommodationCell);
     const service = document.createElementNS(MODEL_NAMESPACE, 'serviceFrame');
     service.setAttribute('id', `service-frame-${index + 1}`);
-    addDimensions(document, service, DIMENSIONS_METRES.serviceCell);
+    addDimensions(document, service, geometryForModel(model).serviceCell);
     framePair.append(placement, grid, accommodation, service);
     framePairs.append(framePair);
   }
@@ -238,12 +314,12 @@ function documentForModel(model: SketchModel, camera: CameraState): XMLDocument 
 
   const moduleTypes = document.createElementNS(MODEL_NAMESPACE, 'moduleTypes');
   const moduleType = document.createElementNS(MODEL_NAMESPACE, 'accommodationModuleType');
-  moduleType.setAttribute('id', 'iso-1ccc');
-  moduleType.setAttribute('name', 'ISO 668 1CCC 20-foot high-cube envelope');
+  moduleType.setAttribute('id', 'pod');
+  moduleType.setAttribute('name', 'Accommodation pod envelope');
   const description = document.createElementNS(MODEL_NAMESPACE, 'description');
-  description.textContent = 'Sketch v0.1 reference pod size; no pods are placed in this model.';
+  description.textContent = 'Sketch reference pod envelope; no pods are placed in this model.';
   const dimensions = document.createElementNS(MODEL_NAMESPACE, 'dimensions');
-  for (const [name, value] of Object.entries(DIMENSIONS_METRES.module1CCC)) {
+  for (const [name, value] of Object.entries(podForModel(model))) {
     dimensions.setAttribute(name, String(value));
   }
   dimensions.setAttribute('unit', 'm');

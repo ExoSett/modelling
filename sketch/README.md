@@ -62,3 +62,27 @@ their geometry and materials; they must not mutate shared core resources. No
 extension scene code is fetched for ordinary, unknown or combined parameters.
 Remove an extension by deleting its registration and directory. There is no
 calendar activation or special long-term compatibility guarantee.
+
+### Pod geometry
+
+Pod size offers ISO 1CCC (the unchanged default), Compact (6 × 3 × 3 m),
+General purpose (9 × 3.6 × 3.3 m), and Large (12 × 4 × 3.3 m), in length,
+width, height order. Non-ISO presets are illustrative, not industry standards.
+One pod envelope applies throughout the building. Accommodation bay width is
+pod width + 0.360 m, depth is pod length − 0.140 m, and height is pod height +
+0.591 m. These fixed illustrative offsets preserve the original geometry.
+Service bays share width and height; their depth remains independently fixed
+at 1.6 m in this release.
+
+Links save numeric metre values in `pod_length`, `pod_width`, `pod_height`.
+Old links retain the ISO envelope. Numeric matches display the preset name;
+other sizes display a read-only Custom option. Length must be 6–12 m, width
+2.438–4 m and height 2.896–3.3 m. Invalid, incomplete, duplicate or non-finite
+pod parameters produce a warning and restore the whole ISO envelope while
+retaining an otherwise valid layout. No preset names are persisted.
+
+XML exports numeric pod and derived frame dimensions. Import converts m/cm/mm,
+uses the first pod definition, and warns when extra pod definitions, placements,
+or differing frame geometry are omitted. Sketch remains a subset importer;
+unsupported grid/layout structures still produce an error. The example pod is
+presentation only and is not exported as a module placement.

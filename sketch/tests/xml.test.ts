@@ -28,7 +28,7 @@ describe('Sketch XML', () => {
     expect(xml).toContain(`xmlns="${MODEL_NAMESPACE}"`);
     expect(xml).toContain(`xmlns:sketch="${SKETCH_NAMESPACE}"`);
     expect(xml).toContain(`formatVersion="${FORMAT_VERSION}"`);
-    expect(xml).toContain('name="ISO 668 1CCC 20-foot high-cube envelope"');
+    expect(xml).toContain('name="Accommodation pod envelope"');
     expect(xml).toContain('\n  <metadata>\n');
   });
 

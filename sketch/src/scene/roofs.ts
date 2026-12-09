@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIMENSIONS_METRES, normalizedRoofType, type SketchModel } from '../model/model';
+import { geometryForModel, normalizedRoofType, type SketchModel } from '../model/model';
 
 export interface RoofFootprint {
   width: number;
@@ -151,7 +151,7 @@ function buildSpaceFrameRoof(width: number, depth: number, baseZ: number): THREE
 export function buildRoof(model: SketchModel, footprint: RoofFootprint): THREE.Group {
   const width = footprint.width + OVERHANG * 2;
   const depth = footprint.depth + OVERHANG * 2;
-  const baseZ = model.cellsHigh * DIMENSIONS_METRES.accommodationCell.height + 0.12;
+  const baseZ = model.cellsHigh * geometryForModel(model).accommodationCell.height + 0.12;
   const type = normalizedRoofType(model);
   if (type === 'none') {
     const roof = new THREE.Group();

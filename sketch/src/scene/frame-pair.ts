@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIMENSIONS_METRES, type SketchModel } from '../model/model';
+import { geometryForModel, type SketchModel } from '../model/model';
 import { buildFacades } from './facades';
 
 // Illustrative member sizes, not structural specifications.
@@ -95,9 +95,9 @@ export function buildFramePair(
   const pair = new THREE.Group();
   pair.name = 'frame-pair';
 
-  const accommodation = DIMENSIONS_METRES.accommodationCell;
-  const service = DIMENSIONS_METRES.serviceCell;
-  const serviceStart = accommodation.depth + DIMENSIONS_METRES.interFrameGap;
+  const accommodation = geometryForModel(model).accommodationCell;
+  const service = geometryForModel(model).serviceCell;
+  const serviceStart = accommodation.depth + geometryForModel(model).interFrameGap;
 
   const accommodationFrame = buildFrame(
     cellsWide,
@@ -128,7 +128,8 @@ export function buildFramePair(
   const facades = buildFacades({ ...model, cellsWide });
   if (facades) pair.add(facades);
   pair.position.x = -(cellsWide * accommodation.width) / 2;
-  pair.position.y = -(accommodation.depth + DIMENSIONS_METRES.interFrameGap + service.depth) / 2;
+  pair.position.y =
+    -(accommodation.depth + geometryForModel(model).interFrameGap + service.depth) / 2;
   return pair;
 }
 

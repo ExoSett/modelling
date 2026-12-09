@@ -54,7 +54,9 @@ test('downloads XML and a PNG from the current model', async ({ page }) => {
     mimeType: 'application/xml',
     buffer: Buffer.from(loadedXml),
   });
-  await expect(page.locator('#status')).toHaveText('Loaded saved-model.xml');
+  await expect(page.locator('#status')).toHaveText(
+    'Loaded saved-model.xml This specification is too complex for Sketch. Some detail has been omitted.',
+  );
   await expect(page.locator('#cells-wide')).toHaveValue('9');
   await expect(page.locator('#cells-high')).toHaveValue('2');
 
@@ -167,7 +169,7 @@ test('copies a canonical complete link', async ({ page, context }) => {
   await expect(page.locator('#status')).toHaveText('Link copied');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(new URL(copied).search).toBe(
-    '?layout=2&h=3&w=5&d=4&roof=none&accommodation_facade=none&module=2',
+    '?layout=2&h=3&w=5&d=4&roof=none&accommodation_facade=none&module=2&pod_length=6.058&pod_width=2.438&pod_height=2.896',
   );
 });
 

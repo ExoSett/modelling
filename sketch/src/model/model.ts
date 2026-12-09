@@ -20,6 +20,61 @@ export const DIMENSIONS_METRES = {
   module1CCC: { width: 2.438, depth: 6.058, height: 2.896 },
 } as const;
 
+export interface PodDimensions {
+  width: number;
+  depth: number;
+  height: number;
+}
+
+export const POD_PRESETS = [
+  { name: 'ISO 1CCC', dimensions: DIMENSIONS_METRES.module1CCC },
+  { name: 'Compact', dimensions: { depth: 6, width: 3, height: 3 } },
+  { name: 'General purpose', dimensions: { depth: 9, width: 3.6, height: 3.3 } },
+  { name: 'Large', dimensions: { depth: 12, width: 4, height: 3.3 } },
+] as const;
+
+export function validatePod(pod: PodDimensions): PodDimensions {
+  for (const axis of ['width', 'depth', 'height'] as const) {
+    const values = POD_PRESETS.map((preset) => preset.dimensions[axis]);
+    if (
+      !Number.isFinite(pod[axis]) ||
+      pod[axis] < Math.min(...values) ||
+      pod[axis] > Math.max(...values)
+    ) {
+      throw new Error('Pod dimensions are outside the supported range.');
+    }
+  }
+  return { ...pod };
+}
+
+export function podPresetIndex(pod: PodDimensions): number {
+  return POD_PRESETS.findIndex(
+    ({ dimensions }) =>
+      dimensions.width === pod.width &&
+      dimensions.depth === pod.depth &&
+      dimensions.height === pod.height,
+  );
+}
+
+// Names are UI labels only. Undefined retains the exact legacy geometry.
+export function podForModel(model: Pick<SketchModel, 'pod'>): PodDimensions {
+  return model.pod ?? DIMENSIONS_METRES.module1CCC;
+}
+
+export function geometryForModel(model: Pick<SketchModel, 'pod'>) {
+  const pod = validatePod(podForModel(model));
+  const accommodationCell = {
+    width: Number((pod.width + 0.36).toFixed(12)),
+    depth: Number((pod.depth - 0.14).toFixed(12)),
+    height: Number((pod.height + 0.591).toFixed(12)),
+  };
+  return {
+    accommodationCell,
+    serviceCell: { ...accommodationCell, depth: 1.6 },
+    interFrameGap: 0.3,
+  };
+}
+
 export interface Vector3Data {
   x: number;
   y: number;
@@ -44,6 +99,7 @@ export interface FacadeState {
 }
 
 export interface SketchModel {
+  pod?: PodDimensions;
   cellsWide: number;
   cellsHigh: number;
   layout?: BuildingLayout;
@@ -116,6 +172,7 @@ export function validateCellCount(
 }
 
 export function validateModel(model: SketchModel): SketchModel {
+  if (model.pod) validatePod(model.pod);
   const layout = model.layout ?? 'single';
   if (!isBuildingLayout(layout)) throw new Error('Building layout is unsupported.');
   const defaultDepth = layout === 'quadrangle' ? LIMITS.minQuadrangleDepth : 0;

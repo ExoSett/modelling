@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ModuleState } from '../model/url';
 import type { CameraState, SketchModel } from '../model/model';
 import { buildBuilding, disposeBuilding } from './building';
-import { buildExampleModule, MODULE_TRAVEL } from './example-module';
+import { buildExampleModule } from './example-module';
 import type { SketchPresentation } from '../extensions';
 
 export class SketchRenderer {
@@ -67,14 +67,14 @@ export class SketchRenderer {
     const previousY = module.position.y;
     module.position.y = 0;
     const bounds = new THREE.Box3().setFromObject(this.building);
-    module.position.y = -MODULE_TRAVEL;
+    module.position.y = -this.example.travel;
     bounds.union(new THREE.Box3().setFromObject(this.building));
     module.position.y = previousY;
     this.demonstrationBounds = bounds;
     this.fitShadowCamera();
     this.fitView(this.camera.position.clone().sub(this.controls.target).normalize());
     this.withdrawn = !this.withdrawn;
-    const to = this.withdrawn ? -MODULE_TRAVEL : 0;
+    const to = this.withdrawn ? -this.example.travel : 0;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) module.position.y = to;
     else this.motion = { start: performance.now(), from: previousY, to };
     this.requestRender();
@@ -155,9 +155,9 @@ export class SketchRenderer {
     }
     this.hasFacade = !!model.facade;
     this.building = buildBuilding(model);
-    this.example = buildExampleModule();
+    this.example = buildExampleModule(model);
     this.example.group.visible = this.showExample;
-    this.example.module.position.y = this.withdrawn ? -MODULE_TRAVEL : 0;
+    this.example.module.position.y = this.withdrawn ? -this.example.travel : 0;
     this.building.children[0]!.children[0]!.add(this.example.group);
     this.scene.add(this.building);
     this.fitShadowCamera();

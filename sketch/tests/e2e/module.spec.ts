@@ -70,11 +70,11 @@ test('shared links restore each module state and copy the movement destination',
     await page.locator('#copy-link').click();
     await expect(page.locator('html')).toHaveAttribute(
       'data-copied-link',
-      new RegExp(`module=${state}$`),
+      new RegExp(`module=${state}(?:&|$)`),
     );
   }
   await page.locator('#move-module').click();
   await expect(page.locator('#move-module')).toHaveText('Withdrawing pod…');
   await page.locator('#copy-link').click();
-  await expect(page.locator('html')).toHaveAttribute('data-copied-link', /module=1$/);
+  await expect(page.locator('html')).toHaveAttribute('data-copied-link', /module=1(?:&|$)/);
 });
