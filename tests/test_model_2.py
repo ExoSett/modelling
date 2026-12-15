@@ -80,6 +80,47 @@ class PrototypeTests(unittest.TestCase):
         meta.insert(1, previous)
         self.assertTrue(self.validate(docs + [prepared, accepted])['valid'])
 
+    def test_acceptance_requires_the_last_prepared_proposal(self):
+        for change in ('added', 'removed', 'revision', 'baseline', 'effective'):
+            with self.subTest(change=change):
+                docs = base() + [component('C'), component('D'), component('C', 2, 1),
+                                 component('C', 3, 1), component('D', 2, 1),
+                                 publication('Initial', [('C', 1), ('D', 1)]),
+                                 publication('Other', [('C', 1), ('D', 1)])]
+                results = [('C', 2), ('D', 2)]
+                prepared = publication('Change', results, ('Initial', 1), status='prepared')
+                accepted = publication('Change', results, ('Initial', 1), rev=2, prev=1)
+                if change == 'added':
+                    prepared.remove(children(prepared, 'result')[-1])
+                elif change == 'removed':
+                    accepted.remove(children(accepted, 'result')[-1])
+                elif change == 'revision':
+                    child(prepared, 'result').set('revision', '3')
+                elif change == 'baseline':
+                    child(prepared, 'baseline').set('document', uri('Other'))
+                else:
+                    child(prepared, 'metadata').set('effective', 'unknown')
+                self.assert_code(docs + [prepared, accepted], 'PROPOSAL_CHANGED')
+
+    def test_acceptance_cannot_reclassify_a_correction(self):
+        docs = correction()
+        results = [(label, 2) for label in ('X', 'C', 'D')]
+        docs[-1].set('status', 'prepared')
+        docs.append(publication('Correction', results, ('Original', 1), rev=2, prev=1))
+        self.assert_code(docs, 'PROPOSAL_CHANGED')
+        docs[-1].set('operation', 'correction')
+        report = self.validate(docs)
+        self.assertTrue(report['valid'], report)
+
+    def test_revised_proposal_can_be_signed_off_with_reordered_results(self):
+        docs = base() + [component('C'), component('D'),
+                         publication('Start', [('C', 1)], status='prepared'),
+                         publication('Start', [('C', 1), ('D', 1)], status='prepared', rev=2, prev=1),
+                         publication('Start', [('D', 1), ('C', 1)], rev=3, prev=2)]
+        child(docs[-1], 'metadata').set('author', uri('people/approver'))
+        report = self.validate(docs)
+        self.assertTrue(report['valid'], report)
+
     def test_later_inspection_does_not_force_new_building_revision(self):
         docs = lifecycle(4)
         validator = Validator()
@@ -231,6 +272,28 @@ class PrototypeTests(unittest.TestCase):
                  publication('BranchA', [('C', 2)], ('Initial', 1)),
                  publication('BranchB', [('C', 3)], ('Initial', 1))]
         self.assert_code(docs, 'PUBLICATION_CONFLICT')
+
+    def test_conflicting_accepted_revisions_of_one_publication(self):
+        for siblings in (False, True):
+            with self.subTest(siblings=siblings):
+                baseline = ('Initial', 1)
+                docs = base() + [component('C'), publication('Initial', [('C', 1)]),
+                                 component('C', 2, 1), component('C', 3, 1)]
+                if siblings:
+                    docs.append(publication('Change', [('C', 2)], baseline, status='prepared'))
+                docs += [publication('Change', [('C', 2)], baseline,
+                                     rev=2 if siblings else 1, prev=1 if siblings else None),
+                         publication('Change', [('C', 3)], baseline,
+                                     rev=3 if siblings else 2, prev=1)]
+                self.assert_code(docs, 'PUBLICATION_CONFLICT')
+
+    def test_accepted_revision_can_advance_from_previous_accepted_state(self):
+        docs = base() + [component('C'), publication('Initial', [('C', 1)]),
+                         component('C', 2, 1), component('C', 3, 2),
+                         publication('Change', [('C', 2)], ('Initial', 1)),
+                         publication('Change', [('C', 3)], ('Change', 1), rev=2, prev=1)]
+        report = self.validate(docs)
+        self.assertTrue(report['valid'], report)
 
     def test_publication_baseline_cycle_is_reported(self):
         docs = base() + [component('C'), publication('LoopA', [('C', 1)], ('LoopB', 1)),

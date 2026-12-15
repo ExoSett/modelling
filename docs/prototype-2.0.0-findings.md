@@ -1,5 +1,6 @@
 # 2.0.0 prototype: decisions and discoveries
 
+This historical record predates the [stable 2.0.0 release](release-review-2.0.0.md).
 The full bounded prototype now exercises all three principal document types and
 publication sets. It is ready for inspection and experimentation, not a claim
 that the architecture is finished. See [usage and contract](format-2.0.0.md).
@@ -83,7 +84,7 @@ during this pass; no full IFC4.3 mapping was inferred from the older documentati
 Exchange mapping remains a later implementation task.
 [buildingSMART IFC4 type relationship](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/FINAL/HTML/schema/ifckernel/lexical/ifcreldefinesbytype.htm).
 
-The [standards mapping](information-model-standards.md) continues to distinguish
+The [standards mapping](data-model-standards.md) continues to distinguish
 published ISO/IEC 8506:2024 from developing 8506-21. This pass has not obtained or
 implemented the full normative specifications. The deliberately neutral identity
 fields allow investigation to continue without delaying executable architecture.

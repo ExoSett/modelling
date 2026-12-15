@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run prototype acceptance tests and retain a portable JSON report and test log."""
+"""Run model acceptance tests and retain a portable JSON report and test log."""
 import argparse
 import io
 import json

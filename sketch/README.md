@@ -1,10 +1,19 @@
 # ExoSett Sketch
 
-ExoSett Sketch is a lightweight, static browser application for creating and exploring simple abstract ExoSett buildings assembled from frame pairs. It is the first producer and consumer of the common ExoSett building specification XML format, not the owner of that format or the only way to create an initial specification.
+ExoSett Sketch is a lightweight, static browser application for creating, editing and exploring outline building class definitions assembled from frame pairs. It is the first producer and consumer of the common ExoSett building specification XML format, not the owner of that format or the only way to create an initial specification.
 
-The application asks for the number of accommodation-frame cells high (1–10) and wide (1–20). It can arrange one pair, two pairs separated by a depth of 0–5 cell widths, or four pairs whose side pairs are 1–20 cells wide. A zero-depth two-pair layout uses one shared service frame. Sketch supports mouse and touch inspection, can save or reload XML, download the current view as a PNG, and copy a canonical link to the current model. A single optional front-facade style can be applied to every accommodation-frame cell for quick visual studies.
+The application asks for the number of accommodation-frame bays high (1–10) and wide (1–20). It can arrange one pair, two pairs separated by a depth of 0–5 bay widths, or four pairs whose side pairs are 1–20 bays wide. A zero-depth two-pair layout uses one shared service frame. Sketch supports mouse and touch inspection, can save or reload XML, download the current view as a PNG, and copy a canonical link to the current model. A single optional front-facade style can be applied to every accommodation-frame bay for quick visual studies.
 
 All modelling, rendering, and file handling happens in the browser. There is no server-side application. The production build is ordinary static HTML, CSS, and JavaScript.
+
+In the [ExoSett Data Model](../docs/data-model.md), a **bay** is a position
+in a frame grid. Sketch controls and XML still use *cell* for this concept.
+
+Sketch reads and writes only 1.0.0, which is [deprecated](../docs/versioning.md).
+It cannot open or save 2.x documents. It rebuilds XML from its supported settings. When editing an
+existing file, keep the original if its identifiers or other content matter.
+The writer regenerates identifiers and may omit unsupported data. See the
+[modelling tools principles](../docs/modelling-tools.md) for the intended behaviour.
 
 ## Development
 
@@ -38,14 +47,14 @@ The canvas fills its container without contributing an intrinsic layout size. It
 - Vitest for model and XML tests
 - Playwright for desktop and mobile browser smoke tests
 
-The renderer uses the provisional visual-study dimensions currently used by `exosett_cad`: a 2.798 m × 5.918 m × 3.487 m accommodation cell, a 1.6 m service-frame depth, and a 0.3 m inter-frame gap. These are Sketch defaults for an abstract model, not engineering requirements or a universal ExoSett specification. The module-size assumption is the ISO 668 1CCC envelope, and the initial view is one cell wide by one cell high with one illustrative module withdrawn outside the frame. Small shoes support its lower envelope corners without changing the reference module or frame dimensions. The example can be hidden or withdrawn and inserted; facades coexist with the example but block insertion and withdrawal. Facade selection is disabled during motion, and changing facades preserves the module position. Motion is user-triggered, stops after each movement, and respects reduced-motion preferences. The camera fits both endpoints before movement. Grid or layout changes return the single example to the first ground-floor cell. Shared links preserve the illustration state using `module=0` (hidden), `module=1` (withdrawn), or `module=2` (inserted). Links without a module state default to withdrawn. Links copied during motion capture the destination. This remains presentation state, not a module placement in XML.
+The renderer uses the provisional visual-study dimensions currently used by `exosett_cad`: a 2.798 m × 5.918 m × 3.487 m accommodation bay, a 1.6 m service-frame depth, and a 0.3 m inter-frame gap. These are Sketch defaults for an abstract model, not engineering requirements or a universal ExoSett specification. The module-size assumption is the ISO 668 1CCC envelope, and the initial view is one bay wide by one bay high with one illustrative module withdrawn outside the frame. Small shoes support its lower envelope corners without changing the reference module or frame dimensions. The example can be hidden or withdrawn and inserted; facades coexist with the example but block insertion and withdrawal. Facade selection is disabled during motion, and changing facades preserves the module position. Motion is user-triggered, stops after each movement, and respects reduced-motion preferences. The camera fits both endpoints before movement. Grid or layout changes return the single example to the first ground-floor bay. Shared links preserve the illustration state using `module=0` (hidden), `module=1` (withdrawn), or `module=2` (inserted). Links without a module state default to withdrawn. Links copied during motion capture the destination. This remains presentation state, not a module placement in XML.
 
 Camera, layout controls, and facade-style state are saved in the Sketch application namespace. Each rendered pair and its placement are also written as core model data, allowing other applications to understand the arrangement while ignoring Sketch-specific state. The global facade selection is preserved when the grid dimensions change.
 
 ### URL extensions
 
 Open Sketch with `?2026xmas` as its sole, empty-valued query parameter for the
-2026 Christmas scene: two frame pairs, three cells high, five wide, zero depth,
+2026 Christmas scene: two frame pairs, three bays high, five wide, zero depth,
 brick windows and a gabled roof. Rotation, zoom, PNG download and ordinary model
 XML export remain available. The example module controls are disabled during
 the scene. Changing a building parameter or loading XML removes the presentation,
@@ -93,5 +102,5 @@ arbitrary decimals. It applies throughout the building independently of pod size
 Invalid or empty input is highlighted and leaves the last valid model unchanged.
 Links store `service_depth` in metres; older links default to 1.6 m. Invalid or
 duplicate loaded values warn and fall back to 1.6 m. XML stores depth in each
-service frame's core cell dimensions; import uses the first service frame's depth,
+service frame's core bay dimensions; import uses the first service frame's depth,
 converts units, and warns if other frames differ. No schema change is required.

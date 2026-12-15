@@ -1,15 +1,28 @@
-# ExoSett information-model architecture
+# ExoSett Data Model
 
-Status: architectural foundation, revised 7 December 2026. The bounded
-[2.0.0 prototype](format-2.0.0.md) now exercises this direction; this conceptual
-document is broader than its initial engineering vocabulary. The existing
-[1.0.0 format](format.md), schema and examples remain unchanged.
+The ExoSett Data Model describes the information we keep about ExoSett systems
+and how records fit together over time. It is independent of file formats,
+applications and external data models. See the [project architecture](../README.md#project-architecture).
+
+For example, a **bay** is a three-dimensional position within a frame's grid.
+An accommodation bay can receive a pod. The data model lets us distinguish
+three questions about that arrangement.
+
+- **Building Class Document** — Where does the design provide a position for a pod?
+- **Building Instance Document** — Which pod, if any, occupied that position in a particular building at a recorded time?
+- **Component Instance Document** — What happened to that same pod before installation and after removal?
+
+A replacement changes the recorded assignment while the position can retain
+its identity. Each pod keeps its own history.
+
+The [stable 2.0.0 format](format-2.0.0.md) implements part of this architecture.
+The [1.x format](format.md) is deprecated and remains available for compatibility.
 
 The aim is to distinguish reusable engineering definitions from records of
 physical buildings and components. This is an evolutionary step, not a complete
 lifecycle-management system. Engineering practice, external research and use
-will drive further revisions. See the [worked examples](information-model-examples.md)
-and [standards mapping](information-model-standards.md).
+will drive further revisions. See the [worked examples](data-model-examples.md)
+and [standards mapping](data-model-standards.md).
 
 ## Purpose, design intentions and responsibility
 
@@ -317,7 +330,7 @@ and database services may support access without replacing its authority or prov
 
 Different applications may present subsets for engineers, manufacturers, site
 operatives, inspectors or building managers, graphically, textually or otherwise.
-Users should not need to understand XML. The core information model should not be
+Users should not need to understand XML. The data model should not be
 shaped unnecessarily around any one application's interface or rendering assumptions.
 Applications must disclose the scope of their interpretation and distinguish
 unknown, unsupported or unassessed information from a satisfactory result. A partial
@@ -325,8 +338,8 @@ view must not present itself as a complete conformity assessment.
 
 ## Existing model and Sketch
 
-The retained 1.0.0 XML distinguishes local module types from module placements,
-explicit units from counts, module envelopes from cell dimensions, and core from
+The deprecated 1.0.0 XML distinguishes local module types from module placements,
+explicit units from counts, module envelopes from bay dimensions, and core from
 application data. Preserve these useful distinctions.
 
 Its limitations are mandatory frame pairs, local
@@ -336,15 +349,16 @@ must not be migrated into assertions of manufactured or installed assets without
 evidence. The nested service-frame-per-pair assumption also needs review: Sketch
 can depict a shared service frame, but currently exports two frame records.
 
-Sketch is a bootstrap/concept tool. It may interpret its supported subset and
-generate a fresh concept document without preserving the whole source. Its fixed
-geometry assumptions and export scope should be explicit; successful loading is
-not full validation, preservation or authoritative editing. This architecture
-does not require implementing a full document editor in Sketch.
+Sketch creates and edits outline building class definitions. Like other
+[modelling tools](modelling-tools.md), it should preserve the identities of
+continuing objects when editing a saved document. The current 1.0.0 writer
+reconstructs a document from supported Sketch settings and generates identifiers
+again. Loading a document therefore gives no guarantee that a subsequent save
+will preserve its identifiers or all of its contents.
 
 ## Findings and review checkpoint
 
-The [worked scenarios](information-model-examples.md) support the three concepts.
+The [worked scenarios](data-model-examples.md) support the three concepts.
 They expose no need for a fourth component-class category or an internal mutable
 event log. They do expose distinctions that schema work must preserve: qualified
 positions, physical identity, correction versus physical change, and explicit
@@ -363,8 +377,8 @@ record the implemented choices. They do not authorise expansion of that contract
    first supported cases, including position continuity across class revisions.
 5. Choose minimal time, correction, provenance and publication-set fields; define
    how pending versus accepted coordinated records are distinguished.
-6. Decide how the new document contracts coexist with version 1.0.0 and how tools
-   explicitly select a supported format. Incompatible semantic changes require
+6. Follow the [versioning policy](versioning.md) for legacy 1.x documents and
+   explicit schema selection. Incompatible semantic changes require
    the existing major-version policy, not silent reinterpretation.
 
 ### Safely deferred
@@ -380,7 +394,7 @@ a scenario exceeds the initial supported scope.
 Document the four design considerations, scoped responsibilities, the distinction
 between requirements/evidence/assessment/acceptance, immutable traceability and
 presentation independence now. These are architectural intentions beyond the
-bounded prototype, not new semantics for its existing XML fields or validation.
+2.0.0 release, not new semantics for its existing XML fields or validation.
 
 Leave requirement granularity, installed-relationship identity, shared assessment
 representation, evidence discovery and applicability decisions explicitly open.
@@ -399,7 +413,7 @@ for ExoSett's separate accommodation pods and primary structural frame.
 
 ### Original prototype implementation sequence
 
-This sequence records the route to the existing bounded prototype. Further
+This sequence records the route to the original prototype. Further
 requirements-and-evidence implementation requires its own scope and review.
 
 1. Accept or revise this architecture and the example outcomes.
@@ -414,5 +428,5 @@ requirements-and-evidence implementation requires its own scope and review.
 
 The [2.0.0 implementation plan](implementation-plan-2.0.0.md) records the approved
 bounded direction. See [implementation findings](prototype-2.0.0-findings.md) for
-the choices made and remaining questions. The current checkpoint is review of the
-working prototype, not authorization to expand its scope.
+the choices made and remaining questions. The [technical release review](release-review-2.0.0.md)
+records the subsequent decisions on publication sets.

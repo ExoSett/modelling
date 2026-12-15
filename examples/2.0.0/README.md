@@ -1,4 +1,4 @@
-# Executable 2.0.0 prototype examples
+# Executable 2.0.0 examples
 
 These are fictional XML records, not approved engineering specifications or real
 physical identifiers. Their `example.invalid` URIs and supplier serial values
@@ -28,7 +28,7 @@ than accepting any arbitrary failure. Further adversarial fixtures are construct
 in temporary directories by `tests/test_model_2.py`.
 
 The executable examples use simplified dates, labels and scopes to exercise the
-same semantics as the narrative [worked examples](../../docs/information-model-examples.md).
+same semantics as the narrative [worked examples](../../docs/data-model-examples.md).
 Bay positions in the extension fixture stand for its declared pod installation
 slots; a complete inventory of supporting structures is not invented. Definitions
 and span values are illustrative assertions, not structural calculations.
@@ -42,5 +42,4 @@ python3 scripts/check_models.py
 Run these from the repository root. The second command intentionally exits 1.
 `tests/fixture_factory.py` is the readable, deterministic authoring source for
 these development fixtures. `python3 tests/fixture_factory.py` regenerates them;
-do not use it to rewrite issued project records. These are prototype fixtures,
-not a production revision-publishing tool or general migration utility.
+do not use it to rewrite issued project records. The generator is intended only for test data.

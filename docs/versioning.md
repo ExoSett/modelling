@@ -1,16 +1,36 @@
 # Schema and building specification versioning
 
-## Experimental 2.0.0 candidate
+## Schema policy
 
-The [2.0.0 prototype](format-2.0.0.md) is a major-format candidate because it changes
+On 15 December 2026, ExoSett declared **2.0.0 the first stable release of
+the three-document architecture**. Use 2.x for new modelling features, examples
+and tool development. **1.x is deprecated.**
+
+Stability covers the documented XML structures, meanings and consistency
+rules within the [released scope](release-review-2.0.0.md). Documents retain
+the meaning defined by their declared version. Incompatible changes to that
+contract require a new major version.
+
+Keep the 1.0.0 schema available for existing projects, validation and Sketch,
+which still reads and writes that version. Deprecation changes the recommended
+target for new work. It leaves document validity and schema semantics intact.
+
+When migrating, preserve the source and record the transformation. Changing
+`formatVersion` alone cannot split a building specification into related
+documents. An outline design can supply a building class definition without
+establishing that a building exists or a pod was installed. See the
+[design migration examples](../examples/2.0.0/positive/09-migrated-designs/).
+
+## Stable release 2.0.0
+
+The [2.0.0 format](format-2.0.0.md) is a major revision because it changes
 document meaning and relationships. It retains the modelling namespace, introduces
 distinct roots and explicitly declares `formatVersion="2.0.0"`. It does not change
 the 1.0.0 schema or silently migrate its documents. The supporting publication
 format also declares its version in its own namespace.
 
-This candidate is not yet a stable release: review may revise it before release.
 Checked-in fictional fixtures are development artefacts, not issued project
-records. Issued project revisions are immutable; the prototype's catalogue checks
+records. Issued project revisions are immutable; the validator's catalogue checks
 content digests but cannot guarantee retention or detect coordinated tampering
 with both files and catalogue. The policies below remain applicable to releases.
 

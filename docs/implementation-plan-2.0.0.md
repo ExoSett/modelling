@@ -1,12 +1,12 @@
 # Bounded 2.0.0 implementation plan
 
 Status: retained implementation plan, 16 November 2026. Implementation was
-subsequently authorized and the bounded prototype is now available. This document
-preserves the planning recommendations; the [prototype contract](format-2.0.0.md)
+subsequently completed. See the [stable release notes](release-review-2.0.0.md). This document
+preserves the planning recommendations; the [released contract](format-2.0.0.md)
 and [findings](prototype-2.0.0-findings.md) record actual choices and deviations.
 The review checkpoints below describe the original plan, not a new authorization.
-This plan translates the [architecture](information-model.md) and
-[seven examples](information-model-examples.md) into a limited first release.
+This plan translates the [architecture](data-model.md) and
+[seven examples](data-model-examples.md) into a limited first release.
 
 ## Minimum viable scope
 
@@ -208,7 +208,7 @@ Sketch code, website packaging or production changes.
 
 ## Standards decisions and human review
 
-The [standards mapping](information-model-standards.md) provides sources and
+The [standards mapping](data-model-standards.md) provides sources and
 publication status. Before fixing fields, inspect normative requirements and one
 realistic supplier identifier under ISO/IEC 8506 and 15459. Recommend preserving
 scheme/issuer/value rather than prescribing an ExoSett physical ID. Developing

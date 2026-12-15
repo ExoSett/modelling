@@ -1,7 +1,24 @@
 # ExoSett modelling
 
-This repository owns ExoSett modelling formats, examples, documentation and tools.
-Its proposed information architecture distinguishes three complementary records:
+## Project architecture
+
+Four complementary aspects of ExoSett modelling are developed here.
+
+| Aspect | Role |
+| --- | --- |
+| [ExoSett Data Model](docs/data-model.md) | Defines what information ExoSett records and how building classes, physical buildings and individual components relate over time. |
+| [Model schemas](schema/) | Specify how documents express those records and which constraints can be checked formally. The current schemas use XML Schema. |
+| [Model documents](examples/) | Record particular definitions, building configurations and component histories as they evolve. The repository contains examples. |
+| [Modelling tools](docs/modelling-tools.md) | Create, validate, resolve, analyse, transform or present model documents. |
+
+**The model documents collectively constitute the authoritative database.**
+No single tool determines how people access it. For example, Sketch can
+express an outline building class definition in XML. Another tool can read
+that XML directly and present a different view of the design.
+
+## Model documents
+
+The data model distinguishes three complementary records.
 
 - **Building Class Document:** reusable building and component definitions, design positions and requirements; it may describe only a limited part of a building.
 - **Building Instance Document:** one physical building's recorded configuration, adopted design revision and assignments of physical components to positions.
@@ -10,40 +27,44 @@ Its proposed information architecture distinguishes three complementary records:
 Component classes belong within Building Class Documents. Physical instances
 reference those definitions without confusing a design position with its occupant.
 
-The retained **1.0.0** XML format uses *building specification* for the combined
-project record of what the design team defines for the Site Office to execute.
-An experimental **2.0.0 prototype** now implements the three-document architecture,
-supporting publication sets, XML fixtures and structural/semantic validation.
-It is a candidate contract for review, not a declaration that the format is final.
-Sketch continues to use 1.0.0.
+## Schema status
 
-This role is distinct from the sibling `ExoSett/website` repository: the website presents ExoSett publicly, while this repository owns modelling formats and tools. Applications may later be published through the website without moving their source or specifications there.
+**[2.0.0](docs/format-2.0.0.md) is the first stable release of the ExoSett
+three-document architecture.** Use it for new model development. The
+[release notes](docs/release-review-2.0.0.md) describe the supported scope,
+validation rules and compatibility with existing records.
+
+**1.x is deprecated.** Existing building specifications remain valid under
+their original schema. Sketch still reads and writes 1.0.0 only. Its outline
+building class definition describes an arrangement that could be realised
+many times. It does not establish a physical building's identity.
+See the [versioning policy](docs/versioning.md) for compatibility and migration.
+
+This repository owns modelling formats and tools. The sibling `ExoSett/website` repository presents ExoSett publicly. Applications may later be published through the website without moving their source or specifications there.
 
 ## Contents
 
-- [`docs/information-model.md`](docs/information-model.md) — proposed three-document architecture, review findings and next steps
-- [`docs/information-model-examples.md`](docs/information-model-examples.md) — illustrative snapshots and scenarios, not schema-valid XML
-- [`docs/information-model-standards.md`](docs/information-model-standards.md) — standards alignment and questions for further investigation
-- [`docs/implementation-plan-2.0.0.md`](docs/implementation-plan-2.0.0.md) — bounded implementation proposal and review checkpoint before schema changes
-- [`docs/format-2.0.0.md`](docs/format-2.0.0.md) — prototype XML contract and validation commands
+- [`docs/modelling-tools.md`](docs/modelling-tools.md) — tool principles, existing software and proposed investigations
+- [`docs/data-model.md`](docs/data-model.md) — ExoSett Data Model, three-document architecture, review findings and next steps
+- [`docs/data-model-examples.md`](docs/data-model-examples.md) — illustrative snapshots and scenarios, not schema-valid XML
+- [`docs/data-model-standards.md`](docs/data-model-standards.md) — standards alignment and questions for further investigation
+- [`docs/implementation-plan-2.0.0.md`](docs/implementation-plan-2.0.0.md) — original implementation plan
+- [`docs/format-2.0.0.md`](docs/format-2.0.0.md) — XML contract and validation commands
+- [`docs/release-review-2.0.0.md`](docs/release-review-2.0.0.md) — release notes and technical review
 - [`docs/prototype-2.0.0-findings.md`](docs/prototype-2.0.0-findings.md) — implementation decisions, discoveries and limits
-- [`docs/format.md`](docs/format.md) — scope and design of the building specification format
+- [`docs/format.md`](docs/format.md) — legacy 1.0.0 building specification format
 - [`docs/versioning.md`](docs/versioning.md) — schema and building specification versioning policy
-- [`schema/exosett-model-1.0.0.xsd`](schema/exosett-model-1.0.0.xsd) — retained 1.0.0 XML Schema
-- [`schema/exosett-model-2.0.0.xsd`](schema/exosett-model-2.0.0.xsd) — three-document prototype schema
+- [`schema/exosett-model-1.0.0.xsd`](schema/exosett-model-1.0.0.xsd) — deprecated 1.0.0 XML Schema
+- [`schema/exosett-model-2.0.0.xsd`](schema/exosett-model-2.0.0.xsd) — three-document schema
 - [`schema/exosett-publication-2.0.0.xsd`](schema/exosett-publication-2.0.0.xsd) — supporting publication-set schema
 - [`examples/`](examples/) — retained 1.0.0 building specifications
-- [`examples/2.0.0/README.md`](examples/2.0.0/README.md) — executable positive/negative prototype examples
+- [`examples/2.0.0/README.md`](examples/2.0.0/README.md) — executable positive/negative examples
 - [`sketch/README.md`](sketch/README.md) — lightweight static ExoSett Sketch application
 
-Both formats are deliberately limited and will evolve through practical use.
-Validation checks recorded structure and consistency; it does not certify
+Validation checks recorded structure and consistency. It cannot certify
 structural soundness, manufacturability, regulatory compliance or physical reality.
 
-The prototype does not reinterpret existing XML as physical asset records or
-silently upgrade it. Version 1.0.0 schemas, examples and Sketch remain unchanged.
-
-## Validate the prototype
+## Validate 2.0.0
 
 Requires Python 3.10+ and `xmllint` (libxml2), with no third-party Python packages.
 From the repository root:
@@ -59,7 +80,7 @@ legacy validation, retaining JSON and a test log under `test-results/`. Use
 returns JSON diagnostics and exits nonzero on invalid or unresolved records.
 Explicit unknowns and prepared/incomplete coordination are reported separately.
 
-## Implemented 1.0.0 building specification lifecycle
+## Legacy 1.0.0 building specification lifecycle
 
 The building specification is an important project artifact from the beginning of an ExoSett project. A project may start with a simple XML document produced by ExoSett Sketch, but Sketch is not the only way to create one. The design team maintains and develops the specification, identifies and coordinates missing information, and records the project definition as it develops. The Site Office executes what the specification defines and contributes operational changes and feedback to the maintained project record. The specification continues to be maintained as the project and completed building change.
 
@@ -71,7 +92,7 @@ The ExoSett website is intended eventually to include prompts on its role pages 
 
 AI will be an assistant, not the source of truth. Maintained documents remain the records used by the responsible people. An assistant should work with the schema version declared by a document, take account of the user's role, identify missing or incompatible information, and avoid inventing unsupported XML or silently changing schema version. It may help interpret an older specification or support a deliberate migration, but migration is neither mandatory nor automatically directed to the latest schema version.
 
-To validate the examples on a system with `xmllint` (included with macOS and commonly available on Unix-like systems):
+To validate the legacy 1.0.0 examples on a system with `xmllint` (included with macOS and commonly available on Unix-like systems):
 
 ```sh
 for file in examples/*.xml; do

@@ -1,12 +1,13 @@
-# ExoSett 2.0.0 prototype: format and tools
+# ExoSett 2.0.0 format and tools
 
-This is a working, deliberately bounded candidate for review. It is not a released
-engineering standard. Read the [architecture](information-model.md),
+**2.0.0 is stable.** The [2.0.0 release review](release-review-2.0.0.md)
+records the technical checks. See the [versioning policy](versioning.md) for 1.x deprecation
+and migration. Read the [architecture](data-model.md),
 [executable fixtures](../examples/2.0.0/README.md) and
 [implementation findings](prototype-2.0.0-findings.md) alongside this contract.
 
 The architecture's December 2026 requirements-and-evidence principles describe
-future capabilities, not additional semantics of this candidate contract. Generic
+future capabilities, not additional semantics of the 2.0.0 contract. Generic
 evidence links and recorded assessment statuses do not implement requirement-level
 coverage, installed-connection assessment, evidence expiry/withdrawal processing or
 current-fitness determination. No new XML or validation rules follow from that
@@ -148,8 +149,8 @@ keys cannot be reused in later lineage. New positions may name retired predecess
 positions for split/merge lineage. This records a decision, not an automatic
 reconfiguration algorithm. Lineage must be available for these checks.
 
-For legacy design migration, the prototype retains frame-pair placement, grid and
-frame cell dimensions. A `cell` links a design installation position to a particular
+For legacy design migration, the format retains frame-pair placement, grid and
+frame bay dimensions. The XML element `cell` links a design installation position to a particular
 pair/frame and grid indices; membership, bounds and overlap are checked. This
 geometry is not a manufactured component inventory.
 
@@ -192,12 +193,20 @@ result advances the baseline's revision of its document, or introduces an initia
 record. The baseline's unchanged records remain part of the resulting state.
 There is at most one resulting revision per document in a set.
 
-Prepared and accepted records are immutable revisions: accepting a prepared set
-creates a later set revision with the same coordinated results and accepted status.
-This prototype records acceptance, but does not authorize the person or certify work.
-Conflicting accepted successor sets updating the same document differently from
-the same baseline fail; no winner is chosen by file order. Separate independent
-branches are not automatically combined into a global state.
+Prepared and accepted revisions are immutable. When accepting a prepared
+revision, identify it as the immediate predecessor and preserve its baseline,
+operation, effective time and complete set of result document/revision pairs.
+Result order and sign-off details such as the author and recording time may
+change. Any change to the proposal requires a revised prepared record first.
+The validator reports `PROPOSAL_CHANGED` if acceptance changes the proposal.
+Directly issued accepted sets remain supported without a prepared predecessor.
+Acceptance records a decision without verifying authority or certifying work.
+
+If two accepted successors of the same baseline select different revisions
+of the same document, validation reports `PUBLICATION_CONFLICT`, even when
+both successors share a publication ID. A later adjustment advances from the
+accepted state it changes. File order never resolves a conflict. Separate
+independent branches are not automatically combined into a global state.
 
 Accepted sets reconcile all current building assignments and component locations.
 New assignments require corresponding component updates. Removed items cannot

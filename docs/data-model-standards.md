@@ -1,12 +1,12 @@
-# Information-model standards mapping
+# ExoSett Data Model standards mapping
 
 Status: focused architectural mapping. The original mapping was checked
 16 November 2026; the requirements/evidence additions and 8506-21 status were
 checked 7 December 2026 against the official sources linked below. This is based
 on public scopes and publication status, not a full normative-text review or claim
 of conformance.
-It accompanies the [architecture](information-model.md) and
-[worked examples](information-model-examples.md).
+It accompanies the [architecture](data-model.md) and
+[worked examples](data-model-examples.md).
 
 ExoSett should use established identification, classification, terminology and
 exchange standards where practical. The following are alignment candidates, not

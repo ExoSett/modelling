@@ -74,7 +74,7 @@ def time_bounds(value):
     if 'T' in value:
         stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
         return stamp, stamp
-    # The prototype's date-only profile uses YYYY-MM-DD, with no timezone suffix.
+    # The 2.0.0 date-only profile uses YYYY-MM-DD, with no timezone suffix.
     if len(value) != 10:
         return None
     start = datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
@@ -449,6 +449,31 @@ class Validator:
                 if key(oldref) != key(newref) and key(oldref) not in self.ancestors(design):
                     self.emit('REALIZATION', f'{ident}: adopted class revision lacks predecessor lineage', node)
 
+    def check_acceptance(self, node):
+        prev = previous(node)
+        if node.get('status') != 'accepted' or prev is None:
+            return
+        # Lineage and metadata have already been validated.
+        prepared = self.docs[key(prev)]
+        if prepared.get('status') != 'prepared':
+            return
+
+        def proposal(record):
+            baseline = child(record, 'baseline')
+            return {
+                'baseline': key(baseline) if baseline is not None else None,
+                'operation': record.get('operation'),
+                'effective': time_bounds(child(record, 'metadata').get('effective')),
+                'results': {key(result) for result in children(record, 'result')},
+            }
+
+        before, after = proposal(prepared), proposal(node)
+        changed = [field for field in before if before[field] != after[field]]
+        if changed:
+            self.emit('PROPOSAL_CHANGED',
+                      f"acceptance changed {', '.join(changed)} from {own(prepared)}; "
+                      "prepare a revised proposal before accepting it", node)
+
     def publication(self, node, active=None):
         k = own(node)
         if k in self.cache:
@@ -594,6 +619,7 @@ class Validator:
             return self.report()
         for node in self.docs.values():
             if name(node) == 'publicationSet':
+                self.check_acceptance(node)
                 self.publication(node)
         accepted = [d for d in self.docs.values() if name(d) == 'publicationSet' and d.get('status') == 'accepted']
         for index, left in enumerate(accepted):
@@ -602,7 +628,7 @@ class Validator:
                 continue
             for right in accepted[index + 1:]:
                 rb = child(right, 'baseline')
-                if rb is None or key(lb) != key(rb) or left.get('id') == right.get('id'):
+                if rb is None or key(lb) != key(rb):
                     continue
                 lresults = {r.get('document'): r.get('revision') for r in children(left, 'result')}
                 rresults = {r.get('document'): r.get('revision') for r in children(right, 'result')}

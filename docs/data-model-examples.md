@@ -1,8 +1,8 @@
-# Information-model worked examples
+# ExoSett Data Model worked examples
 
 Status: illustrative semantics for review, revised 7 December 2026. These examples are
 not XML, schema-valid fixtures, engineering specifications or proposed identifier
-syntax. They accompany the [architecture](information-model.md).
+syntax. They accompany the [architecture](data-model.md).
 
 All names, revisions, evidence and times below are fictional. `A@2` means
 revision 2 of document A; `Library@5 / Beam` identifies a definition within an
@@ -321,7 +321,7 @@ or inheritance. Publication sets above are explanatory bindings of revisions;
 their representation is deliberately open.
 
 The [2.0.0 plan](implementation-plan-2.0.0.md) mapped the original seven scenarios
-to acceptance cases; the prototype contract and findings record the implemented
+to acceptance cases; the 2.0.0 contract and findings record the implemented
 choices. Scenarios 8–11 leave requirement granularity, relationship identity,
 assessment representation and evidence discovery open. They require further review
 before any new executable fixtures or contract changes are proposed.
