@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exosettModel xmlns="https://www.exosett.com/xml/model" xmlns:sketch="https://www.exosett.com/xml/app/sketch" formatVersion="1.0.0">
+  <metadata>
+    <title>1 × 1 ExoSett Sketch building (1 frame pair)</title>
+  </metadata>
+  <framePairs>
+    <framePair id="frame-pair-1">
+      <placement x="-1.399" y="-3.909" z="0" rotation="0" unit="m"/>
+      <grid widthCells="1" heightCells="1" depthCells="1"/>
+      <accommodationFrame id="accommodation-frame-1">
+        <cellDimensions width="2.798" height="3.487" depth="5.918" unit="m"/>
+      </accommodationFrame>
+      <serviceFrame id="service-frame-1">
+        <cellDimensions width="2.798" height="3.487" depth="1.6" unit="m"/>
+      </serviceFrame>
+    </framePair>
+  </framePairs>
+  <moduleTypes>
+    <accommodationModuleType id="pod" name="Accommodation pod envelope">
+      <description>Sketch reference pod envelope; no pods are placed in this model.</description>
+      <dimensions width="2.438" depth="6.058" height="2.896" unit="m"/>
+    </accommodationModuleType>
+  </moduleTypes>
+  <applications>
+    <sketch:state version="1.0.0">
+      <sketch:camera positionX="8.492163" positionY="-10.629703" positionZ="8.961838" targetX="0" targetY="-0.0145" targetZ="1.7435"/>
+      <sketch:layout type="single" depth="0"/>
+      <sketch:roof type="none"/>
+    </sketch:state>
+  </applications>
+</exosettModel>

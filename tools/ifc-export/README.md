@@ -1,0 +1,79 @@
+# Browser IFC export experiment
+
+A standalone TypeScript page generates an IFC4 STEP file locally. Press
+**Download IFC** to load web-ifc and its single-threaded WebAssembly module.
+The static server supplies assets only. Python is used for independent tests.
+
+## Try a frame pair
+
+The default example is [a saved Sketch file](src/one-bay.xml). Drag to orbit,
+scroll to zoom and use **Reset view** to return to the starting angle. Use
+**Open XML** to substitute a local 1.0.0 document with one frame pair, one
+bay wide, high and deep. The two frames must have matching width and height.
+The converter reads core XML directly and does not require Sketch state.
+It checks the supported subset only. It rejects placed modules and larger
+arrangements. Roofs, facades, reference pods and other application data are
+outside this export. The original two-storey demonstration is still selectable.
+
+### Interpretation and limits
+
+- The XML supplies grid dimensions, frame IDs, pair placement and rotation.
+  Lengths are converted to metres. The pair ID names the IFC building used
+  as a spatial container. Each frame is an IfcGroup named by its XML ID.
+  The single storey uses the pair's base elevation. No site survey is implied.
+- The preview and exporter share one geometry description. The 300 mm gap,
+  132 mm square columns, 108 mm square beams and 190 mm cubic accommodation
+  nodes follow Sketch's illustrative rendering conventions. These are assumed,
+  not structural specifications. As in Sketch, both frames have base beams and
+  only the accommodation frame has node markers. Elements overlap at grid
+  intersections. Do not sum volumes for quantities or use for clash assessment.
+- Members use IfcColumn and IfcBeam. Nodes use IfcBuildingElementProxy to
+  avoid specifying a connection type. All solids are rectangular extrusions.
+  Preview colours are local. Member tags combine the source frame ID with
+  a derived role and grid indices. None identifies an installed physical item.
+- A hash of the interpreted design and local keys gives repeatable GlobalIds
+  for this experiment. 1.0.0 has no persistent project identifier. Identical
+  designs can share IDs and geometry changes can replace IDs across the file.
+  Do not rely on revision continuity. Use localhost or HTTPS for Web Crypto.
+- No native Revit families or certified exchange view are claimed. To assess
+  the file in Revit, link it into a blank project, inspect a node and a beam,
+  and measure between opposite column centres. Record any import warnings.
+
+## Run locally
+
+From `tools/ifc-export` with Node and npm installed, run:
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+Open the address printed by Vite. To serve the static build instead, run
+`npm run build` then `python3 -m http.server 4188 --bind 127.0.0.1 --directory dist`.
+The large web-ifc chunk is loaded on demand.
+
+## Verify
+
+Use Python with a compatible IfcOpenShell wheel (tested with Python 3.9 on
+Apple Silicon). From the same directory:
+
+```sh
+npx playwright install chromium
+npm test
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python tests/validate.py
+```
+
+The tests serve the production build on loopback port 4187. Downloads,
+screenshots and browser failure diagnostics are under `test-results/`.
+The independent Python check parses STEP syntax, runs IFC schema and EXPRESS
+checks and compares identities across downloads. It verifies a rotated case
+with custom dimensions, plus the original two-storey sample.
+
+[Reference boxes](tests/sketch-boxes.json) record each Sketch frame name,
+world centre (x, y, z) and size (x, y, z) in metres. Captured at `397075b`
+from the default one-bay `buildFramePair` with no facade, using each mesh's
+world translation and BoxGeometry dimensions. The example XML came from
+Sketch's Save XML button. Compare all 32 reconstructed IFC bounds against
+this independent snapshot when changing the interpretation.

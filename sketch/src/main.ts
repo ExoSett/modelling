@@ -60,6 +60,19 @@ const moveModule = element<HTMLButtonElement>('move-module');
 const moduleHelp = element<HTMLElement>('module-help');
 const fileInput = element<HTMLInputElement>('xml-file');
 const status = element<HTMLOutputElement>('status');
+const ifcButton = document.createElement('button');
+ifcButton.id = 'save-ifc';
+ifcButton.type = 'button';
+ifcButton.textContent = 'Download IFC';
+ifcButton.disabled = true;
+const ifcHelp = document.createElement('p');
+ifcHelp.id = 'ifc-help';
+ifcHelp.className = 'status';
+ifcButton.setAttribute('aria-describedby', ifcHelp.id);
+element('save-png').after(ifcButton);
+status.before(ifcHelp);
+let exportingIfc = false;
+
 const modelSize = element<HTMLElement>('model-size');
 const webglError = element<HTMLElement>('webgl-error');
 
@@ -158,7 +171,18 @@ function announce(message: string, error = false): void {
   status.classList.toggle('error', error);
 }
 
+function updateIfcControl(): void {
+  const inputs = readInputs();
+  const supported = inputs?.layout === 'single' && inputs.cellsWide === 1 && inputs.cellsHigh === 1;
+  ifcButton.disabled = !renderer || !supported || exportingIfc;
+  ifcButton.textContent = exportingIfc ? 'Preparing IFC…' : 'Download IFC';
+  ifcHelp.textContent = supported
+    ? 'Experimental IFC4 · Illustrative frames only. Excludes pods, roofs and façades. Not for construction.'
+    : 'Experimental IFC4 · Choose one frame pair, one bay wide and one bay high to export.';
+}
+
 function updateFacts(): void {
+  updateIfcControl();
   const width = model.cellsWide * geometryForModel(model).accommodationCell.width;
   const height = model.cellsHigh * geometryForModel(model).accommodationCell.height;
   modelSize.textContent = `${width.toFixed(1)} × ${height.toFixed(1)} m`;
@@ -251,6 +275,7 @@ function rebuildFromInputs(): void {
   const next = readInputs();
   if (!renderer) return;
   if (!next) {
+    updateIfcControl();
     if (extensionActive) {
       leaveExtension();
       renderer.setModel(model, undefined);
@@ -269,13 +294,13 @@ function rebuildFromInputs(): void {
   );
 }
 
-function download(content: string, type: string, filename: string): void {
+function download(content: BlobPart, type: string, filename: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 for (const input of [widthInput, heightInput]) input.addEventListener('input', rebuildFromInputs);
@@ -326,6 +351,26 @@ element<HTMLButtonElement>('save-xml').addEventListener('click', () => {
   const xml = createSketchXml(model, renderer.cameraState());
   download(xml, 'application/xml', `exosett-sketch-${model.cellsWide}x${model.cellsHigh}.xml`);
   announce('XML saved');
+});
+
+ifcButton.addEventListener('click', async () => {
+  if (!renderer || ifcButton.disabled) return;
+  exportingIfc = true;
+  updateIfcControl();
+  try {
+    // Snapshot the same XML as Save XML before loading the optional exporter.
+    const xml = createSketchXml(model, renderer.cameraState());
+    const { convert } = await import('./ifc');
+    const file = await convert(xml);
+    download(file, file.type, 'exosett-frame-pair.ifc');
+    announce('IFC download requested for the selected frame pair.');
+  } catch (error) {
+    console.error(error);
+    announce('IFC export failed. Save XML to keep your design, then reload and retry.', true);
+  } finally {
+    exportingIfc = false;
+    updateIfcControl();
+  }
 });
 
 element<HTMLButtonElement>('save-png').addEventListener('click', () => {

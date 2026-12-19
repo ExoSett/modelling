@@ -1,0 +1,272 @@
+import { IFC4 as I, IfcAPI, Handle, type IfcLineObject } from 'web-ifc';
+import wasm from 'web-ifc/web-ifc.wasm?url';
+import type { Geometry } from './frame';
+
+const api = new IfcAPI();
+let ready: Promise<void> | undefined;
+const warning =
+  'Illustrative geometry only. No engineering assessment. Not for construction.';
+const label = (s: string) => new I.IfcLabel(s);
+// 1.0.0 IDs are document-local. Scope derived IDs to the interpreted design,
+// ignoring camera, presentation choices and XML formatting.
+async function identifiers(data: Geometry) {
+  if (!data.pair)
+    return (key: string) =>
+      new I.IfcGloballyUniqueId('39aFS2e7f79R3nOwip' + key.padStart(4, '0'));
+  const bytes = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(data)),
+  );
+  const alphabet =
+    '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+  const prefix = Array.from(
+    new Uint8Array(bytes).slice(0, 15),
+    (byte, i) => alphabet[byte % (i === 0 ? 4 : 64)],
+  ).join('');
+  return (key: string) =>
+    new I.IfcGloballyUniqueId(prefix + key.replace('-', '_').padStart(7, '0'));
+}
+const length = (v: number) => new I.IfcLengthMeasure(v);
+const size = (v: number) => new I.IfcPositiveLengthMeasure(v);
+const axis = (x = 0, y = 0, z = 0) =>
+  new I.IfcAxis2Placement3D(
+    new I.IfcCartesianPoint([x, y, z].map(length)),
+    null,
+    null,
+  );
+
+export async function exportFrame(data: Geometry) {
+  const { levels, members, filename, pair } = data;
+  const guid = await identifiers(data);
+  const note = pair
+    ? warning +
+      ' Derived from ExoSett 1.0.0. Illustrative profiles and 0.3 m gap. Frame geometry only.'
+    : warning;
+  ready ??= api
+    .Init(() => wasm, true)
+    .catch((error) => {
+      ready = undefined;
+      throw error;
+    });
+  await ready;
+  const model = api.CreateModel({
+    schema: 'IFC4',
+    authorization: 'Demonstration only',
+    name: filename,
+    description: [note],
+    authors: ['ExoSett'],
+    organizations: ['ExoSett'],
+  });
+  if (model < 0) throw Error('Could not create an IFC4 model.');
+  try {
+    function write<T extends IfcLineObject>(entity: T) {
+      api.WriteLine(model, entity);
+      return new Handle<T>(entity.expressID);
+    }
+    const placement = (
+      parent: Handle<I.IfcLocalPlacement> | null,
+      x = 0,
+      y = 0,
+      z = 0,
+    ) => write(new I.IfcLocalPlacement(parent, axis(x, y, z)));
+    const context = write(
+      new I.IfcGeometricRepresentationContext(
+        null,
+        label('Model'),
+        new I.IfcDimensionCount(3),
+        null, // Omit optional precision. web-ifc writes 1E-04 without the STEP decimal point.
+        axis(),
+        null,
+      ),
+    );
+    const units = new I.IfcUnitAssignment([
+      new I.IfcSIUnit(I.IfcUnitEnum.LENGTHUNIT, null, I.IfcSIUnitName.METRE),
+      new I.IfcSIUnit(
+        I.IfcUnitEnum.AREAUNIT,
+        null,
+        I.IfcSIUnitName.SQUARE_METRE,
+      ),
+      new I.IfcSIUnit(
+        I.IfcUnitEnum.VOLUMEUNIT,
+        null,
+        I.IfcSIUnitName.CUBIC_METRE,
+      ),
+      new I.IfcSIUnit(
+        I.IfcUnitEnum.PLANEANGLEUNIT,
+        null,
+        I.IfcSIUnitName.RADIAN,
+      ),
+    ]);
+    const project = write(
+      new I.IfcProject(
+        guid('P'),
+        null,
+        label('ExoSett IFC demonstration'),
+        new I.IfcText(note),
+        null,
+        null,
+        label('Concept'),
+        [context],
+        units,
+      ),
+    );
+    const composition = I.IfcElementCompositionEnum.ELEMENT;
+    const siteAt = placement(null);
+    const site = write(
+      new I.IfcSite(
+        guid('S'),
+        null,
+        label('Example site'),
+        null,
+        null,
+        siteAt,
+        null,
+        null,
+        composition,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ),
+    );
+    const buildingAt = placement(siteAt);
+    const building = write(
+      new I.IfcBuilding(
+        guid('B'),
+        null,
+        label(pair?.id ?? 'Two-storey demonstration frame'),
+        new I.IfcText(note),
+        null,
+        buildingAt,
+        null,
+        null,
+        composition,
+        null,
+        null,
+        null,
+      ),
+    );
+    write(
+      new I.IfcRelAggregates(guid('PS'), null, null, null, project, [site]),
+    );
+    write(
+      new I.IfcRelAggregates(guid('SB'), null, null, null, site, [building]),
+    );
+
+    const storeys = levels.map(({ id, name, elevation }) => {
+      const at = placement(buildingAt, 0, 0, elevation);
+      const storey = write(
+        new I.IfcBuildingStorey(
+          guid(id),
+          null,
+          label(name),
+          null,
+          null,
+          at,
+          null,
+          null,
+          composition,
+          length(elevation),
+        ),
+      );
+      const products = members.map(([code, x, y, z, w, d, h]) => {
+        const column = code.includes('C');
+        const node = code.includes('-N');
+        const frame = pair
+          ? code.startsWith('A')
+            ? pair.accommodation
+            : pair.service
+          : null;
+        const tag = frame ? frame + code.slice(1) : id + '-' + code;
+        const origin = placement(at, x + w / 2, y + d / 2, z);
+        const rectangle = new I.IfcRectangleProfileDef(
+          I.IfcProfileTypeEnum.AREA,
+          null,
+          null,
+          size(w),
+          size(d),
+        );
+        const up = new I.IfcDirection([0, 0, 1].map((v) => new I.IfcReal(v)));
+        const solid = new I.IfcExtrudedAreaSolid(
+          rectangle,
+          axis(),
+          up,
+          size(h),
+        );
+        const body = new I.IfcShapeRepresentation(
+          context,
+          label('Body'),
+          label('SweptSolid'),
+          [solid],
+        );
+        const shape = new I.IfcProductDefinitionShape(null, null, [body]);
+        const args = [
+          guid(id + code),
+          null,
+          label((node ? 'Frame node ' : column ? 'Column ' : 'Beam ') + tag),
+          new I.IfcText(note),
+          node ? label('Illustrative frame node') : null,
+          origin,
+          shape,
+          new I.IfcIdentifier(tag),
+        ] as const;
+        if (node)
+          return write(
+            new I.IfcBuildingElementProxy(
+              ...args,
+              I.IfcBuildingElementProxyTypeEnum.USERDEFINED,
+            ),
+          );
+        return column
+          ? write(new I.IfcColumn(...args, I.IfcColumnTypeEnum.COLUMN))
+          : write(new I.IfcBeam(...args, I.IfcBeamTypeEnum.BEAM));
+      });
+      if (pair)
+        for (const [role, name, type] of [
+          ['A', pair.accommodation, 'Accommodation frame'],
+          ['S', pair.service, 'Service frame'],
+        ] as const) {
+          const group = write(
+            new I.IfcGroup(
+              guid('FG' + role),
+              null,
+              label(name),
+              new I.IfcText(note),
+              label(type),
+            ),
+          );
+          write(
+            new I.IfcRelAssignsToGroup(
+              guid('AG' + role),
+              null,
+              null,
+              null,
+              products.filter((_, i) => members[i]![0].startsWith(role)),
+              null,
+              group,
+            ),
+          );
+        }
+      write(
+        new I.IfcRelContainedInSpatialStructure(
+          guid('R' + id),
+          null,
+          null,
+          null,
+          products,
+          storey,
+        ),
+      );
+      return storey;
+    });
+    write(
+      new I.IfcRelAggregates(guid('BS'), null, null, null, building, storeys),
+    );
+    return new Blob([new Uint8Array(api.SaveModel(model))], {
+      type: 'application/octet-stream',
+    });
+  } finally {
+    api.CloseModel(model);
+  }
+}

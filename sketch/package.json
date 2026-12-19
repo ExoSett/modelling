@@ -18,7 +18,8 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "web-ifc": "0.0.81"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

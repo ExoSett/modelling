@@ -5,6 +5,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: './',
+    // The XML reader and writer are shared with the standalone experiment.
+    // The website builder installs only Sketch's own dependencies.
+    resolve: { dedupe: ['web-ifc'] },
+    server: { fs: { allow: ['.', '../tools/ifc-export/src'] } },
     build: embeddedBuild
       ? {
           target: 'es2022',

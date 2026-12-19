@@ -1,0 +1,21 @@
+{
+  "name": "@exosett/ifc-export",
+  "private": true,
+  "type": "module",
+  "license": "MPL-2.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "three": "0.185.1",
+    "web-ifc": "0.0.81"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/three": "0.185.4",
+    "typescript": "6.0.3",
+    "vite": "8.2.1"
+  }
+}

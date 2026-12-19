@@ -7,13 +7,26 @@ The application asks for the number of accommodation-frame bays high (1–10) an
 All modelling, rendering, and file handling happens in the browser. There is no server-side application. The production build is ordinary static HTML, CSS, and JavaScript.
 
 In the [ExoSett Data Model](../docs/data-model.md), a **bay** is a position
-in a frame grid. Sketch controls and XML still use *cell* for this concept.
+in a frame grid. Sketch controls and XML still use _cell_ for this concept.
 
 Sketch reads and writes only 1.0.0, which is [deprecated](../docs/versioning.md).
 It cannot open or save 2.x documents. It rebuilds XML from its supported settings. When editing an
 existing file, keep the original if its identifiers or other content matter.
 The writer regenerates identifiers and may omit unsupported data. See the
 [modelling tools principles](../docs/modelling-tools.md) for the intended behaviour.
+
+## Experimental IFC download
+
+With one frame pair, one bay wide and one bay high, choose **Download IFC**.
+Sketch snapshots the current design as 1.0.0 XML and loads the
+[shared converter](../tools/ifc-export/README.md) on demand. Conversion uses
+WebAssembly locally and requires HTTPS or localhost. No upload is involved.
+The embedded build includes the IFC chunk. Publish all files in `dist-embed`.
+
+The IFC4 reference includes both frames and eight illustrative accommodation
+nodes. Roofs, façades and pods are excluded. Shapes overlap at joints.
+Geometry changes may regenerate identifiers. Use a blank project when testing
+the link in Revit. The sample is for interoperability testing only.
 
 ## Development
 

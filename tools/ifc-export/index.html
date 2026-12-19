@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IFC export · ExoSett</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>ExoSett</strong
+      ><span>Modelling tools &nbsp; / &nbsp; IFC export</span>
+    </header>
+    <main>
+      <section>
+        <p class="eyebrow">Experiment 02 &nbsp; / &nbsp; IFC4</p>
+        <h1>Frame pair</h1>
+        <p id="intro"></p>
+        <div class="source">
+          <select aria-label="Example model">
+            <option value="pair">Sketch · One bay</option>
+            <option value="demo">Two-storey demo</option>
+          </select>
+          <label
+            >Open XML<input type="file" accept=".xml" aria-label="Open XML"
+          /></label>
+        </div>
+        <p id="source"></p>
+        <dl></dl>
+        <button id="download">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4" />
+          </svg>
+          Download IFC
+        </button>
+        <p role="status">Illustrative model only. No engineering assessment.</p>
+      </section>
+      <figure>
+        <canvas id="frame" aria-label="Interactive frame preview"></canvas>
+        <figcaption></figcaption>
+        <button id="reset">Reset view</button>
+        <small>Drag to rotate · Scroll to zoom</small>
+      </figure>
+    </main>
+    <footer>
+      Frame geometry only · Generated locally in your browser · Not for
+      construction
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
