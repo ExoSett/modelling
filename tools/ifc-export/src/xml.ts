@@ -56,12 +56,18 @@ export function readPair(xml: string): Geometry {
     throw Error('Open an ExoSett 1.0.0 XML file saved by Sketch.');
   const pair = one(one(root, 'framePairs'), 'framePair'),
     grid = one(pair, 'grid');
+  const wide = number(grid, 'widthCells'),
+    high = number(grid, 'heightCells');
   if (
-    ['widthCells', 'depthCells', 'heightCells'].some(
-      (k) => number(grid, k) !== 1,
-    )
+    !Number.isInteger(wide) ||
+    wide < 1 ||
+    wide > 20 ||
+    !Number.isInteger(high) ||
+    high < 1 ||
+    high > 10 ||
+    number(grid, 'depthCells') !== 1
   )
-    throw Error('This experiment supports one bay wide, high and deep.');
+    throw Error('Choose one pair, 1–20 bays wide, 1–10 high and one deep.');
   if (children(root, 'modulePlacements').some((e) => e.children.length))
     throw Error(
       'Placed modules are unsupported in this frame-only experiment.',
@@ -80,7 +86,11 @@ export function readPair(xml: string): Geometry {
     throw Error('Frame and pair IDs must be distinct.');
   function dimensions(frame: Element) {
     const e = one(frame, 'cellDimensions');
-    const dims = [measure(e, 'width'), measure(e, 'depth'), measure(e, 'height')] as const;
+    const dims = [
+      measure(e, 'width'),
+      measure(e, 'depth'),
+      measure(e, 'height'),
+    ] as const;
     if (dims.some((v) => v <= node || v > 100))
       throw Error('Bay dimensions must be over 190 mm and at most 100 m.');
     return dims;
@@ -89,10 +99,17 @@ export function readPair(xml: string): Geometry {
     [sw, sd, sh] = dimensions(s);
   if (sw !== width || sh !== height)
     throw Error('The two bays must have equal widths and heights.');
-  const members: Member[] = [];
+  const singleBay = wide === 1 && high === 1;
+  const levels = Array.from({ length: high }, (_, k) => ({
+    id: k === 0 ? 'G' : 'L' + k,
+    name: singleBay ? 'Bay base' : 'Storey ' + (k + 1),
+    elevation: elevation + k * height,
+    members: [] as Member[],
+  }));
   const cos = [1, 0, -1, 0][rotation / 90]!,
     sin = [0, 1, 0, -1][rotation / 90]!;
   function add(
+    plane: number,
     code: string,
     x: number,
     y: number,
@@ -102,11 +119,14 @@ export function readPair(xml: string): Geometry {
     h: number,
   ) {
     const [dx, dy] = sin ? [d, w] : [w, d];
-    members.push([
+    // A shared plane belongs to the storey starting there. The roof plane
+    // belongs to the last storey. Z in each product is relative to that storey.
+    const owner = Math.min(plane, high - 1);
+    levels[owner]!.members.push([
       code,
       ox + cos * x - sin * y - dx / 2,
       oy + sin * x + cos * y - dy / 2,
-      z - h / 2,
+      z - owner * height - h / 2,
       dx,
       dy,
       h,
@@ -116,48 +136,61 @@ export function readPair(xml: string): Geometry {
     ['A', 0, depth],
     ['S', depth + gap, sd],
   ] as const) {
-    for (const i of [0, 1]) {
+    const tag = (kind: string, ...indices: number[]) =>
+      role + '-' + kind + indices.join(singleBay ? '' : '-');
+    // Visit grid lines, not cells. Each shared part is emitted exactly once.
+    for (let i = 0; i <= wide; i++) {
+      const x = i * width;
       for (const j of [0, 1]) {
-        const x = i * width,
-          y = start + j * span;
-        add(role + '-C' + i + j, x, y, height / 2, column, column, height);
+        const y = start + j * span;
+        for (let k = 0; k < high; k++) {
+          const code = singleBay ? tag('C', i, j) : tag('C', i, j, k);
+          add(k, code, x, y, (k + 0.5) * height, column, column, height);
+        }
         if (role === 'A')
-          for (const k of [0, 1])
-            add('A-N' + i + j + k, x, y, k * height, node, node, node);
+          for (let k = 0; k <= high; k++)
+            add(k, tag('N', i, j, k), x, y, k * height, node, node, node);
       }
-      for (const k of [0, 1]) {
+      for (let k = 0; k <= high; k++) {
         add(
-          role + '-BY' + i + k,
-          i * width,
+          k,
+          tag('BY', i, k),
+          x,
           start + span / 2,
           k * height,
           beam,
           span,
           beam,
         );
-        add(
-          role + '-BX' + i + k,
-          width / 2,
-          start + i * span,
-          k * height,
-          width,
-          beam,
-          beam,
-        );
+        // Keep the original ordering and identifiers for existing 1x1 exports.
+        if (i < 2)
+          for (let bay = 0; bay < wide; bay++) {
+            const code = singleBay ? tag('BX', i, k) : tag('BX', bay, i, k);
+            add(
+              k,
+              code,
+              (bay + 0.5) * width,
+              start + i * span,
+              k * height,
+              width,
+              beam,
+              beam,
+            );
+          }
       }
     }
   }
   return {
     filename: 'exosett-frame-pair.ifc',
-    levels: [{ id: 'G', name: 'Bay base', elevation }],
-    members,
+    levels,
     pair: {
+      baysWide: wide,
       id: ids[0],
       accommodation: ids[1],
       service: ids[2],
-      width,
+      width: width * wide,
       depth: depth + gap + sd,
-      height,
+      height: height * high,
     },
   };
 }

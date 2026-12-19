@@ -1,4 +1,5 @@
 import { demo, type Geometry } from './frame';
+import grid from './frame-3x2.xml?raw';
 import example from './one-bay.xml?raw';
 import { readPair } from './xml';
 import { preview } from './preview';
@@ -23,11 +24,16 @@ const sample = readPair(example);
 function render(model: Geometry, source: string) {
   data = model;
   const p = model.pair;
+  const codes = model.levels.flatMap((level) =>
+    level.members.map(([code]) => code),
+  );
+  const count = (kind: string) =>
+    codes.filter((code) => code.includes('-' + kind)).length;
   document.querySelector('h1')!.textContent = p
     ? 'Frame pair'
     : 'Two-storey frame';
   document.querySelector('#intro')!.textContent = p
-    ? 'One accommodation bay and one service bay. Open a single-pair, 1 × 1 Sketch save or try the example.'
+    ? `One frame pair · ${p.baysWide} wide × ${model.levels.length} high. Open a single-pair Sketch save or try an example.`
     : 'The original two-storey IFC demonstration.';
   document.querySelector('#source')!.textContent = source;
   const rows = p
@@ -38,8 +44,8 @@ function render(model: Geometry, source: string) {
             .map((v) => Number(v.toFixed(6)))
             .join(' × ') + ' m',
         ],
-        ['Members', '8 columns · 16 beams'],
-        ['Accommodation nodes', '8'],
+        ['Members', `${count('C')} columns · ${count('B')} beams`],
+        ['Accommodation nodes', String(count('N'))],
         ['Assumed frame gap', '300 mm'],
       ]
     : [
@@ -76,6 +82,8 @@ function fail(error: unknown) {
     error instanceof Error ? error.message : 'Could not read the file.';
 }
 function choose() {
+  if (select.value === 'grid')
+    return render(readPair(grid), 'Sketch save · frame-3x2.xml');
   render(
     select.value === 'demo' ? demo : sample,
     select.value === 'demo' ? 'Built-in example' : 'Sketch save · one-bay.xml',

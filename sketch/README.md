@@ -17,14 +17,16 @@ The writer regenerates identifiers and may omit unsupported data. See the
 
 ## Experimental IFC download
 
-With one frame pair, one bay wide and one bay high, choose **Download IFC**.
+With one frame pair, 1–20 bays wide and 1–10 bays high, choose **Download IFC**.
 Sketch snapshots the current design as 1.0.0 XML and loads the
 [shared converter](../tools/ifc-export/README.md) on demand. Conversion uses
 WebAssembly locally and requires HTTPS or localhost. No upload is involved.
 The embedded build includes the IFC chunk. Publish all files in `dist-embed`.
 
-The IFC4 reference includes both frames and eight illustrative accommodation
-nodes. Roofs, façades and pods are excluded. Shapes overlap at joints.
+The IFC4 reference includes both frames with one storey per row of bays.
+Columns are split by storey and widthwise beams by bay. Each shared beam or
+accommodation node appears once. These divisions are for selection in BIM tools.
+Roofs, façades and pods are excluded. Shapes overlap at joints.
 Geometry changes may regenerate identifiers. Use a blank project when testing
 the link in Revit. The sample is for interoperability testing only.
 

@@ -50,7 +50,7 @@ export function preview(canvas: HTMLCanvasElement) {
     solids.clear();
     solids.position.set(0, 0, 0);
     for (const level of data.levels)
-      for (const [code, x, y, z, w, d, h] of data.members) {
+      for (const [code, x, y, z, w, d, h] of level.members) {
         const paint = code.includes('-N')
           ? 2
           : code.startsWith('A')

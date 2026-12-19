@@ -106,6 +106,59 @@ def inspect_pair(path, rotated=False):
     return {(r.is_a(), r.Name, r.GlobalId) for r in model.by_type("IfcRoot")}
 
 
+def inspect_grid(path, wide=3, high=2, origin_x=-4.197):
+    model, building = validate(path)
+    levels = sorted(model.by_type("IfcBuildingStorey"), key=lambda s: s.Elevation)
+    np.testing.assert_allclose([s.Elevation for s in levels], np.arange(high)*3.487)
+    groups = {g.Name: g for g in model.by_type("IfcGroup")}
+    assert set(groups) == {"accommodation-frame-1", "service-frame-1"}
+    assert len(model.by_type("IfcGroup")) == 2
+    items = model.by_type("IfcElement")
+    assert len({e.Tag for e in items}) == len(items)
+    grouped = []
+    for name, group in groups.items():
+        relation, = group.IsGroupedBy
+        assert all(e.Tag.startswith(name + "-") for e in relation.RelatedObjects)
+        grouped.extend(relation.RelatedObjects)
+    assert sorted(e.id() for e in grouped) == sorted(e.id() for e in items)
+
+    # Expected world centres and extents in metres, independent of member order.
+    expected = {}
+    def add(kind, x, y, plane, dx, dy, dz):
+        z = plane*3.487 + (dz/2 if kind == "IfcColumn" else 0)
+        key = (kind, *np.round([x, y, z, dx, dy, dz], 6))
+        assert key not in expected
+        expected[key] = min(plane, high-1)
+
+    for start, end in [(-3.909, 2.009), (2.309, 3.909)]:
+        for k in range(high+1):
+            for i in range(wide+1):
+                x = origin_x + i*2.798
+                add("IfcBeam", x, (start+end)/2, k, .108, end-start, .108)
+                for y in [start, end]:
+                    if i < wide:
+                        add("IfcBeam", x+1.399, y, k, 2.798, .108, .108)
+                    if k < high:
+                        add("IfcColumn", x, y, k, .132, .132, 3.487)
+                    if start < 0:
+                        add("IfcBuildingElementProxy", x, y, k, .19, .19, .19)
+    assert len(items) == len(expected)
+    settings = ifcopenshell.geom.settings()
+    settings.set(settings.USE_WORLD_COORDS, True)
+    for k, level in enumerate(levels):
+        assert level.Decomposes[0].RelatingObject == building
+        relation, = level.ContainsElements
+        for item in relation.RelatedElements:
+            shape = ifcopenshell.geom.create_shape(settings, item)
+            vertices = np.array(shape.geometry.verts).reshape(-1, 3)
+            lo, hi = vertices.min(axis=0), vertices.max(axis=0)
+            key = (item.is_a(), *np.round(np.r_[(lo+hi)/2, hi-lo], 6))
+            assert expected.pop(key) == k, item.Tag
+    assert not expected
+    print(f"{path.name}: {len(items)} distinct solids, {high} storeys, two frame groups verified")
+    return {e.Tag: e.GlobalId for e in items}
+
+
 if __name__ == "__main__":
     directory = Path(__file__).resolve().parents[1] / "test-results"
     first = inspect(directory / "frame.ifc")
@@ -117,3 +170,7 @@ if __name__ == "__main__":
     assert inspect_pair(directory / "pair-repeat.ifc") == pair_ids
     assert inspect_pair(directory / "rotated.ifc", rotated=True) != pair_ids
     print(f"Stable identities for all {len(pair_ids)} frame pair objects and relationships")
+
+    ids = inspect_grid(directory / "frame-3x2.ifc")
+    assert inspect_grid(directory / "frame-3x2-repeat.ifc") == ids
+    inspect_grid(directory / "frame-20x10.ifc", 20, 10, -1.399)

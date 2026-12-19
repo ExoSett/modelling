@@ -173,12 +173,14 @@ function announce(message: string, error = false): void {
 
 function updateIfcControl(): void {
   const inputs = readInputs();
-  const supported = inputs?.layout === 'single' && inputs.cellsWide === 1 && inputs.cellsHigh === 1;
+  const supported = inputs?.layout === 'single';
   ifcButton.disabled = !renderer || !supported || exportingIfc;
   ifcButton.textContent = exportingIfc ? 'Preparing IFC…' : 'Download IFC';
   ifcHelp.textContent = supported
     ? 'Experimental IFC4 · Illustrative frames only. Excludes pods, roofs and façades. Not for construction.'
-    : 'Experimental IFC4 · Choose one frame pair, one bay wide and one bay high to export.';
+    : inputs
+      ? 'Experimental IFC4 · Choose one frame pair to export.'
+      : 'Experimental IFC4 · Check the dimensions to enable export.';
 }
 
 function updateFacts(): void {

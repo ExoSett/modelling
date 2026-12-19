@@ -6,10 +6,10 @@ The static server supplies assets only. Python is used for independent tests.
 
 ## Try a frame pair
 
-The default example is [a saved Sketch file](src/one-bay.xml). Drag to orbit,
+Choose a Sketch save with [one bay](src/one-bay.xml) or [three bays across and two high](src/frame-3x2.xml). Drag to orbit,
 scroll to zoom and use **Reset view** to return to the starting angle. Use
-**Open XML** to substitute a local 1.0.0 document with one frame pair, one
-bay wide, high and deep. The two frames must have matching width and height.
+**Open XML** to substitute a local 1.0.0 document with one frame pair,
+1–20 bays wide, 1–10 high and one deep. The two frames must have matching width and height.
 The converter reads core XML directly and does not require Sketch state.
 It checks the supported subset only. It rejects placed modules and larger
 arrangements. Roofs, facades, reference pods and other application data are
@@ -20,7 +20,13 @@ outside this export. The original two-storey demonstration is still selectable.
 - The XML supplies grid dimensions, frame IDs, pair placement and rotation.
   Lengths are converted to metres. The pair ID names the IFC building used
   as a spatial container. Each frame is an IfcGroup named by its XML ID.
-  The single storey uses the pair's base elevation. No site survey is implied.
+  Each row of bays has one storey starting at the pair's base elevation plus
+  the row index times the bay height. Shared horizontal members and nodes belong
+  to the storey starting at their plane. The top plane belongs to the last storey.
+- Split continuous columns at storey boundaries and widthwise beams at bay
+  boundaries for selection. These reference spans carry no fabrication detail.
+  For three bays across and two high, expect 32 column segments, 60 beams and
+  24 accommodation nodes. Both frame groups span the full height.
 - The preview and exporter share one geometry description. The 300 mm gap,
   132 mm square columns, 108 mm square beams and 190 mm cubic accommodation
   nodes follow Sketch's illustrative rendering conventions. These are assumed,
@@ -74,6 +80,6 @@ with custom dimensions, plus the original two-storey sample.
 [Reference boxes](tests/sketch-boxes.json) record each Sketch frame name,
 world centre (x, y, z) and size (x, y, z) in metres. Captured at `397075b`
 from the default one-bay `buildFramePair` with no facade, using each mesh's
-world translation and BoxGeometry dimensions. The example XML came from
+world translation and BoxGeometry dimensions. The example XML files came from
 Sketch's Save XML button. Compare all 32 reconstructed IFC bounds against
 this independent snapshot when changing the interpretation.

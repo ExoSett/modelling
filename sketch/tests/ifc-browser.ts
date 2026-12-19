@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 export function ifcBrowserTests(path: string): void {
-  test('IFC4 download uses the current one-bay sketch and loads only on demand', async ({
+  test('IFC4 download uses the current single frame pair and loads only on demand', async ({
     page,
   }, info) => {
     const faults: string[] = [];
@@ -22,11 +22,14 @@ export function ifcBrowserTests(path: string): void {
       const button = page.locator('#save-ifc');
       await expect(button).toBeEnabled();
       const width = page.locator('#cells-wide');
-      await width.fill('2');
+      await width.fill('21');
       await expect(button).toBeDisabled();
-      await expect(page.locator('#ifc-help')).toContainText('one bay');
+
       await width.fill('1');
       await page.locator('#building-layout').selectOption('double');
+      await expect(button).toBeDisabled();
+      await expect(page.locator('#ifc-help')).toContainText('one frame pair');
+      await page.locator('#building-layout').selectOption('quadrangle');
       await expect(button).toBeDisabled();
       await page.locator('#building-layout').selectOption('single');
       await page.locator('#service-depth').fill('');
@@ -38,7 +41,7 @@ export function ifcBrowserTests(path: string): void {
       expect(requests.filter((url) => /\.wasm|\/ifc-[\w-]+\.js|\/src\/ifc\.ts/.test(url))).toEqual(
         [],
       );
-      async function save(name: string) {
+      async function save(name: string, wide = 1, high = 1) {
         const [file] = await Promise.all([
           page.waitForEvent('download', { timeout: 12000 }),
           button.click(),
@@ -48,9 +51,11 @@ export function ifcBrowserTests(path: string): void {
         await file.saveAs(output);
         const text = await readFile(output, 'utf8');
         expect(text).toContain("FILE_SCHEMA(('IFC4'))");
-        expect(text.match(/=IFCBEAM\(/g)).toHaveLength(16);
-        expect(text.match(/=IFCCOLUMN\(/g)).toHaveLength(8);
-        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(8);
+        expect(text.match(/=IFCBEAM\(/g)).toHaveLength(2 * (3 * wide + 1) * (high + 1));
+        expect(text.match(/=IFCCOLUMN\(/g)).toHaveLength(4 * (wide + 1) * high);
+        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(2 * (wide + 1) * (high + 1));
+        expect(text.match(/=IFCBUILDINGSTOREY\(/g)).toHaveLength(high);
+        expect(text.match(/=IFCGROUP\(/g)).toHaveLength(2);
         expect(text).toContain('Not for construction');
         expect(text).toContain('END-ISO-10303-21;');
         return text;
@@ -60,6 +65,20 @@ export function ifcBrowserTests(path: string): void {
       const second = await save('custom');
       expect(first).not.toContain('2.375');
       expect(second).toContain('2.375');
+      await page.locator('#service-depth').fill('1.6');
+      await width.fill('3');
+      await page.locator('#cells-high').fill('2');
+      await expect(button).toBeEnabled();
+      await page.locator('#show-module').uncheck();
+      await button.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath('frame-3x2.png') });
+      const [xml] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#save-xml').click(),
+      ]);
+      await xml.saveAs(info.outputPath('frame-3x2.xml'));
+      const multi = await save('frame-3x2', 3, 2);
+      expect(multi).toContain('accommodation-frame-1-N2-1-1');
       expect(faults).toEqual([]);
     } finally {
       await info.attach('first-party-errors', {

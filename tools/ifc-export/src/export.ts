@@ -13,9 +13,16 @@ async function identifiers(data: Geometry) {
   if (!data.pair)
     return (key: string) =>
       new I.IfcGloballyUniqueId('39aFS2e7f79R3nOwip' + key.padStart(4, '0'));
+  // Keep the original 1x1 fingerprint, including its property order.
+  const { baysWide, ...pair } = data.pair;
+  const legacy = baysWide === 1 && data.levels.length === 1;
+  const { members, ...level } = data.levels[0]!;
+  const fingerprint = legacy
+    ? { filename: data.filename, levels: [level], members, pair }
+    : data;
   const bytes = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify(data)),
+    new TextEncoder().encode(JSON.stringify(fingerprint)),
   );
   const alphabet =
     '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
@@ -26,7 +33,8 @@ async function identifiers(data: Geometry) {
   return (key: string) =>
     new I.IfcGloballyUniqueId(prefix + key.replace('-', '_').padStart(7, '0'));
 }
-const length = (v: number) => new I.IfcLengthMeasure(v);
+// Suppress floating-point residues at grid lines (especially around zero).
+const length = (v: number) => new I.IfcLengthMeasure(Number(v.toFixed(9)));
 const size = (v: number) => new I.IfcPositiveLengthMeasure(v);
 const axis = (x = 0, y = 0, z = 0) =>
   new I.IfcAxis2Placement3D(
@@ -36,7 +44,7 @@ const axis = (x = 0, y = 0, z = 0) =>
   );
 
 export async function exportFrame(data: Geometry) {
-  const { levels, members, filename, pair } = data;
+  const { levels, filename, pair } = data;
   const guid = await identifiers(data);
   const note = pair
     ? warning +
@@ -154,112 +162,121 @@ export async function exportFrame(data: Geometry) {
       new I.IfcRelAggregates(guid('SB'), null, null, null, site, [building]),
     );
 
-    const storeys = levels.map(({ id, name, elevation }) => {
-      const at = placement(buildingAt, 0, 0, elevation);
-      const storey = write(
-        new I.IfcBuildingStorey(
-          guid(id),
-          null,
-          label(name),
-          null,
-          null,
-          at,
-          null,
-          null,
-          composition,
-          length(elevation),
-        ),
-      );
-      const products = members.map(([code, x, y, z, w, d, h]) => {
-        const column = code.includes('C');
-        const node = code.includes('-N');
-        const frame = pair
-          ? code.startsWith('A')
-            ? pair.accommodation
-            : pair.service
-          : null;
-        const tag = frame ? frame + code.slice(1) : id + '-' + code;
-        const origin = placement(at, x + w / 2, y + d / 2, z);
-        const rectangle = new I.IfcRectangleProfileDef(
-          I.IfcProfileTypeEnum.AREA,
-          null,
-          null,
-          size(w),
-          size(d),
+    const grouped: Record<'A' | 'S', Handle<I.IfcProduct>[]> = { A: [], S: [] };
+    const multi = pair && (pair.baysWide > 1 || levels.length > 1);
+    const storeys = levels.map(
+      ({ id, name, elevation, members }, levelIndex) => {
+        const at = placement(buildingAt, 0, 0, elevation);
+        const storey = write(
+          new I.IfcBuildingStorey(
+            guid(id),
+            null,
+            label(name),
+            null,
+            null,
+            at,
+            null,
+            null,
+            composition,
+            length(elevation),
+          ),
         );
-        const up = new I.IfcDirection([0, 0, 1].map((v) => new I.IfcReal(v)));
-        const solid = new I.IfcExtrudedAreaSolid(
-          rectangle,
-          axis(),
-          up,
-          size(h),
+        const products = members.map(([code, x, y, z, w, d, h], index) => {
+          const column = code.includes('C');
+          const node = code.includes('-N');
+          const frame = pair
+            ? code.startsWith('A')
+              ? pair.accommodation
+              : pair.service
+            : null;
+          const tag = frame ? frame + code.slice(1) : id + '-' + code;
+          const origin = placement(at, x + w / 2, y + d / 2, z);
+          const rectangle = new I.IfcRectangleProfileDef(
+            I.IfcProfileTypeEnum.AREA,
+            null,
+            null,
+            size(w),
+            size(d),
+          );
+          const up = new I.IfcDirection([0, 0, 1].map((v) => new I.IfcReal(v)));
+          const solid = new I.IfcExtrudedAreaSolid(
+            rectangle,
+            axis(),
+            up,
+            size(h),
+          );
+          const body = new I.IfcShapeRepresentation(
+            context,
+            label('Body'),
+            label('SweptSolid'),
+            [solid],
+          );
+          const shape = new I.IfcProductDefinitionShape(null, null, [body]);
+          const args = [
+            // Use bounded numeric slots so multi-digit grid indices never overflow the IFC GUID.
+            guid(multi ? 'M' + levelIndex + '_' + index : id + code),
+            null,
+            label((node ? 'Frame node ' : column ? 'Column ' : 'Beam ') + tag),
+            new I.IfcText(note),
+            node ? label('Illustrative frame node') : null,
+            origin,
+            shape,
+            new I.IfcIdentifier(tag),
+          ] as const;
+          if (node)
+            return write(
+              new I.IfcBuildingElementProxy(
+                ...args,
+                I.IfcBuildingElementProxyTypeEnum.USERDEFINED,
+              ),
+            );
+          return column
+            ? write(new I.IfcColumn(...args, I.IfcColumnTypeEnum.COLUMN))
+            : write(new I.IfcBeam(...args, I.IfcBeamTypeEnum.BEAM));
+        });
+        if (pair)
+          products.forEach((product, i) =>
+            grouped[members[i]![0].startsWith('A') ? 'A' : 'S'].push(product),
+          );
+        write(
+          new I.IfcRelContainedInSpatialStructure(
+            guid('R' + id),
+            null,
+            null,
+            null,
+            products,
+            storey,
+          ),
         );
-        const body = new I.IfcShapeRepresentation(
-          context,
-          label('Body'),
-          label('SweptSolid'),
-          [solid],
+        return storey;
+      },
+    );
+    if (pair)
+      for (const [role, name, type] of [
+        ['A', pair.accommodation, 'Accommodation frame'],
+        ['S', pair.service, 'Service frame'],
+      ] as const) {
+        const group = write(
+          new I.IfcGroup(
+            guid('FG' + role),
+            null,
+            label(name),
+            new I.IfcText(note),
+            label(type),
+          ),
         );
-        const shape = new I.IfcProductDefinitionShape(null, null, [body]);
-        const args = [
-          guid(id + code),
-          null,
-          label((node ? 'Frame node ' : column ? 'Column ' : 'Beam ') + tag),
-          new I.IfcText(note),
-          node ? label('Illustrative frame node') : null,
-          origin,
-          shape,
-          new I.IfcIdentifier(tag),
-        ] as const;
-        if (node)
-          return write(
-            new I.IfcBuildingElementProxy(
-              ...args,
-              I.IfcBuildingElementProxyTypeEnum.USERDEFINED,
-            ),
-          );
-        return column
-          ? write(new I.IfcColumn(...args, I.IfcColumnTypeEnum.COLUMN))
-          : write(new I.IfcBeam(...args, I.IfcBeamTypeEnum.BEAM));
-      });
-      if (pair)
-        for (const [role, name, type] of [
-          ['A', pair.accommodation, 'Accommodation frame'],
-          ['S', pair.service, 'Service frame'],
-        ] as const) {
-          const group = write(
-            new I.IfcGroup(
-              guid('FG' + role),
-              null,
-              label(name),
-              new I.IfcText(note),
-              label(type),
-            ),
-          );
-          write(
-            new I.IfcRelAssignsToGroup(
-              guid('AG' + role),
-              null,
-              null,
-              null,
-              products.filter((_, i) => members[i]![0].startsWith(role)),
-              null,
-              group,
-            ),
-          );
-        }
-      write(
-        new I.IfcRelContainedInSpatialStructure(
-          guid('R' + id),
-          null,
-          null,
-          null,
-          products,
-          storey,
-        ),
-      );
-      return storey;
-    });
+        write(
+          new I.IfcRelAssignsToGroup(
+            guid('AG' + role),
+            null,
+            null,
+            null,
+            grouped[role],
+            null,
+            group,
+          ),
+        );
+      }
     write(
       new I.IfcRelAggregates(guid('BS'), null, null, null, building, storeys),
     );
