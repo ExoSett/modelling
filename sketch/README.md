@@ -27,8 +27,10 @@ The IFC4 reference includes both frames with one storey per row of bays.
 Columns are split by storey and widthwise beams by bay. Each shared beam or
 accommodation node appears once. These divisions are for selection in BIM tools.
 Roofs, façades and pods are excluded. Shapes overlap at joints.
-Geometry changes may regenerate identifiers. Use a blank project when testing
-the link in Revit. The sample is for interoperability testing only.
+Geometry changes may regenerate identifiers. In a blank Revit 2026 project,
+use **Insert → Link IFC**. Direct opening has limited IFC4 support.
+See the [interoperability results](../docs/ifc-interoperability.md) for
+observed behaviour and limitations. For preliminary coordination only.
 
 ## Development
 

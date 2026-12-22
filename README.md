@@ -44,6 +44,7 @@ This repository owns modelling formats and tools. The sibling `ExoSett/website` 
 
 ## Contents
 
+- [`docs/ifc-interoperability.md`](docs/ifc-interoperability.md) — Sketch IFC results in FreeCAD, Blender/Bonsai and Revit 2026.3
 - [`docs/modelling-tools.md`](docs/modelling-tools.md) — tool principles, existing software and proposed investigations
 - [`docs/data-model.md`](docs/data-model.md) — ExoSett Data Model, three-document architecture, review findings and next steps
 - [`docs/data-model-examples.md`](docs/data-model-examples.md) — illustrative snapshots and scenarios, not schema-valid XML

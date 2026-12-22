@@ -41,9 +41,20 @@ outside this export. The original two-storey demonstration is still selectable.
   for this experiment. 1.0.0 has no persistent project identifier. Identical
   designs can share IDs and geometry changes can replace IDs across the file.
   Do not rely on revision continuity. Use localhost or HTTPS for Web Crypto.
-- No native Revit families or certified exchange view are claimed. To assess
-  the file in Revit, link it into a blank project, inspect a node and a beam,
-  and measure between opposite column centres. Record any import warnings.
+- No native Revit families or certified exchange view are claimed.
+
+## Using the export in Revit 2026
+
+Use **Insert → Link IFC** in a blank project. We retain IFC4 because linking
+supported the intended coordination workflow in Revit 2026.3. Open IFC
+warned of limited support and produced no visible model. An initial linking
+failure remains unexplained.
+
+The linked beam appeared under Structural Framing. The reviewer reported
+selectable beams and columns and Generic Models for the proxy nodes.
+Native parametric editing remains unverified. See the
+[interoperability findings and repeatable checks](../../docs/ifc-interoperability.md)
+for the test cases, level measurements and open questions.
 
 ## Run locally
 

@@ -29,6 +29,7 @@ explains how tools relate to schemas and documents.
 | Tool | Current scope |
 | --- | --- |
 | [Sketch](../sketch/README.md) | Creates and edits outline building class definitions using a subset of the deprecated [1.0.0 building specification](format.md). A design can be realised more than once. |
+| [Experimental IFC exporter](../tools/ifc-export/README.md) | Converts one frame pair from 1.0.0 XML into an IFC4 reference model, in Sketch or standalone. |
 | [Model validator](../scripts/validate_model.py) | Checks XML structure and, for the [2.0.0 format](format-2.0.0.md), resolves catalogue references and checks consistency within the supported scope. |
 | [Model checks](../scripts/check_models.py) | Runs acceptance tests and checks examples, including deliberately invalid cases and retained 1.0.0 documents. |
 
@@ -56,14 +57,12 @@ configuration of a building.
 These responsibilities may be useful across tools. The project has yet to
 decide whether any need shared software.
 
-## Proposed investigations
+## Further investigations
 
-**IFC export** would explore whether an architect can use an outline design
-as a reference in Revit or another BIM application. Start with a saved Sketch
-example, then check that the same interpretation works for equivalent ExoSett
-documents from another authoring tool. The exporter would consume model
-documents directly and produce a derived IFC file. Round-trip editing is
-outside the initial investigation.
+The [IFC interoperability tests](ifc-interoperability.md) show how a Sketch
+outline design can serve as a reference in Revit. A further check would be
+to compare equivalent XML from another authoring tool. Round-trip editing
+remains outside the experiment.
 
 One question is how to represent a service frame shared by two frame pairs.
 Sketch can display a single shared frame while recording two service frame
@@ -71,5 +70,4 @@ identifiers. An exporter needs to disclose that ambiguity before using the
 records to count frames or generate geometry.
 
 Other possibilities include comparing revisions, extracting quantities and
-presenting component inventories. These are examples for discussion. No new
-tool, implementation language or execution environment has been selected.
+presenting component inventories. These are examples for discussion.

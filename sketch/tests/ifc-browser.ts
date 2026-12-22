@@ -21,6 +21,7 @@ export function ifcBrowserTests(path: string): void {
       await page.goto(path);
       const button = page.locator('#save-ifc');
       await expect(button).toBeEnabled();
+      await expect(button).toHaveAccessibleDescription(/Revit 2026, use Insert → Link IFC/);
       const width = page.locator('#cells-wide');
       await width.fill('21');
       await expect(button).toBeDisabled();
