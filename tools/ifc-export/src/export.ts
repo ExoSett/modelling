@@ -16,10 +16,17 @@ async function identifiers(data: Geometry) {
   // Keep the original 1x1 fingerprint, including its property order.
   const { baysWide, ...pair } = data.pair;
   const legacy = baysWide === 1 && data.levels.length === 1;
-  const { members, ...level } = data.levels[0]!;
+  // Reconstruct the pre-coupling design fingerprint for existing GlobalIds.
+  const levels = data.levels.map((level) => ({
+    ...level,
+    members: level.members.filter(
+      ([code]) => !code.startsWith('S-N') && !data.couplings?.has(code),
+    ),
+  }));
+  const { members, ...level } = levels[0]!;
   const fingerprint = legacy
     ? { filename: data.filename, levels: [level], members, pair }
-    : data;
+    : { filename: data.filename, levels, pair: data.pair };
   const bytes = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(JSON.stringify(fingerprint)),
@@ -31,7 +38,9 @@ async function identifiers(data: Geometry) {
     (byte, i) => alphabet[byte % (i === 0 ? 4 : 64)],
   ).join('');
   return (key: string) =>
-    new I.IfcGloballyUniqueId(prefix + key.replace('-', '_').padStart(7, '0'));
+    new I.IfcGloballyUniqueId(
+      prefix + key.replaceAll('-', '_').padStart(7, '0'),
+    );
 }
 // Suppress floating-point residues at grid lines (especially around zero).
 const length = (v: number) => new I.IfcLengthMeasure(Number(v.toFixed(9)));
@@ -48,7 +57,7 @@ export async function exportFrame(data: Geometry) {
   const guid = await identifiers(data);
   const note = pair
     ? warning +
-      ' Derived from ExoSett 1.0.0. Illustrative profiles and 0.3 m gap. Frame geometry only.'
+      ' Derived from ExoSett 1.0.0. Illustrative profiles and 0.3 m gap. Coupling requirements assumed at all facing nodes. Physical design unspecified.'
     : warning;
   ready ??= api
     .Init(() => wasm, true)
@@ -163,6 +172,7 @@ export async function exportFrame(data: Geometry) {
     );
 
     const grouped: Record<'A' | 'S', Handle<I.IfcProduct>[]> = { A: [], S: [] };
+    const proxies = new Map<string, Handle<I.IfcBuildingElementProxy>>();
     const multi = pair && (pair.baysWide > 1 || levels.length > 1);
     const storeys = levels.map(
       ({ id, name, elevation, members }, levelIndex) => {
@@ -184,11 +194,15 @@ export async function exportFrame(data: Geometry) {
         const products = members.map(([code, x, y, z, w, d, h], index) => {
           const column = code.includes('C');
           const node = code.includes('-N');
-          const frame = pair
-            ? code.startsWith('A')
-              ? pair.accommodation
-              : pair.service
-            : null;
+          const coupling = data.couplings?.has(code);
+          const frame =
+            pair && coupling
+              ? pair.id
+              : pair
+                ? code.startsWith('A')
+                  ? pair.accommodation
+                  : pair.service
+                : null;
           const tag = frame ? frame + code.slice(1) : id + '-' + code;
           const origin = placement(at, x + w / 2, y + d / 2, z);
           const rectangle = new I.IfcRectangleProfileDef(
@@ -216,28 +230,46 @@ export async function exportFrame(data: Geometry) {
             // Use bounded numeric slots so multi-digit grid indices never overflow the IFC GUID.
             guid(multi ? 'M' + levelIndex + '_' + index : id + code),
             null,
-            label((node ? 'Frame node ' : column ? 'Column ' : 'Beam ') + tag),
+            label(
+              (coupling
+                ? 'Required coupling '
+                : node
+                  ? 'Frame node '
+                  : column
+                    ? 'Column '
+                    : 'Beam ') + tag,
+            ),
             new I.IfcText(note),
-            node ? label('Illustrative frame node') : null,
+            coupling
+              ? label('Required coupling marker')
+              : node
+                ? label('Illustrative frame node')
+                : null,
             origin,
             shape,
             new I.IfcIdentifier(tag),
           ] as const;
-          if (node)
-            return write(
+          if (node || coupling) {
+            const proxy = write(
               new I.IfcBuildingElementProxy(
                 ...args,
                 I.IfcBuildingElementProxyTypeEnum.USERDEFINED,
               ),
             );
+            proxies.set(code, proxy);
+            return proxy;
+          }
           return column
             ? write(new I.IfcColumn(...args, I.IfcColumnTypeEnum.COLUMN))
             : write(new I.IfcBeam(...args, I.IfcBeamTypeEnum.BEAM));
         });
         if (pair)
-          products.forEach((product, i) =>
-            grouped[members[i]![0].startsWith('A') ? 'A' : 'S'].push(product),
-          );
+          products.forEach((product, i) => {
+            const code = members[i]![0];
+            // Couplings belong to the pair, not to either frame group.
+            if (!data.couplings?.has(code))
+              grouped[code.startsWith('A') ? 'A' : 'S'].push(product);
+          });
         write(
           new I.IfcRelContainedInSpatialStructure(
             guid('R' + id),
@@ -251,6 +283,66 @@ export async function exportFrame(data: Geometry) {
         return storey;
       },
     );
+    if (data.couplings) {
+      let index = 0;
+      for (const [code, [a, s]] of data.couplings) {
+        const from = proxies.get(a),
+          to = proxies.get(s),
+          marker = proxies.get(code);
+        if (!from || !to || !marker)
+          throw Error('Missing coupling endpoint or marker.');
+        write(
+          new I.IfcRelConnectsWithRealizingElements(
+            guid('K' + index++),
+            null,
+            label('Required coupling'),
+            new I.IfcText(
+              'Assumed by convention. Marker only. Physical design unspecified.',
+            ),
+            null,
+            from,
+            to,
+            [marker],
+            null,
+          ),
+        );
+      }
+      // Share one property set per role so users can filter the proxies.
+      for (const [prefix, role, basis] of [
+        ['A', 'Accommodation frame node', 'Derived from grid'],
+        ['S', 'Service frame node', 'Derived from grid'],
+        ['P', 'Required coupling', 'Assumed at facing nodes'],
+      ] as const) {
+        const objects = [...proxies]
+          .filter(([code]) => code.startsWith(prefix))
+          .map(([, obj]) => obj);
+        const prop = (name: string, value: string) =>
+          new I.IfcPropertySingleValue(label(name), null, label(value), null);
+        const properties = write(
+          new I.IfcPropertySet(
+            guid('QP' + prefix),
+            null,
+            label('ExoSett_Outline'),
+            null,
+            [
+              prop('Role', role),
+              prop('Basis', basis),
+              prop('PhysicalDesign', 'Unspecified'),
+            ],
+          ),
+        );
+        write(
+          new I.IfcRelDefinesByProperties(
+            guid('QR' + prefix),
+            null,
+            null,
+            null,
+            objects,
+            properties,
+          ),
+        );
+      }
+    }
     if (pair)
       for (const [role, name, type] of [
         ['A', pair.accommodation, 'Accommodation frame'],

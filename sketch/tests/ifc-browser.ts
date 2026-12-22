@@ -54,7 +54,11 @@ export function ifcBrowserTests(path: string): void {
         expect(text).toContain("FILE_SCHEMA(('IFC4'))");
         expect(text.match(/=IFCBEAM\(/g)).toHaveLength(2 * (3 * wide + 1) * (high + 1));
         expect(text.match(/=IFCCOLUMN\(/g)).toHaveLength(4 * (wide + 1) * high);
-        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(2 * (wide + 1) * (high + 1));
+        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(5 * (wide + 1) * (high + 1));
+        expect(text.match(/=IFCRELCONNECTSWITHREALIZINGELEMENTS\(/g)).toHaveLength(
+          (wide + 1) * (high + 1),
+        );
+        expect(text).toContain('Physical design unspecified');
         expect(text.match(/=IFCBUILDINGSTOREY\(/g)).toHaveLength(high);
         expect(text.match(/=IFCGROUP\(/g)).toHaveLength(2);
         expect(text).toContain('Not for construction');
@@ -80,6 +84,15 @@ export function ifcBrowserTests(path: string): void {
       await xml.saveAs(info.outputPath('frame-3x2.xml'));
       const multi = await save('frame-3x2', 3, 2);
       expect(multi).toContain('accommodation-frame-1-N2-1-1');
+      await width.fill('5');
+      await page.locator('#cells-high').fill('3');
+      const [source] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#save-xml').click(),
+      ]);
+      await source.saveAs(info.outputPath('frame-5x3.xml'));
+      const large = await save('frame-5x3', 5, 3);
+      expect(large).toContain('service-frame-1-N5-0-3');
       expect(faults).toEqual([]);
     } finally {
       await info.attach('first-party-errors', {

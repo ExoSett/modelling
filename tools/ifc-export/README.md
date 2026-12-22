@@ -25,15 +25,15 @@ outside this export. The original two-storey demonstration is still selectable.
   to the storey starting at their plane. The top plane belongs to the last storey.
 - Split continuous columns at storey boundaries and widthwise beams at bay
   boundaries for selection. These reference spans carry no fabrication detail.
-  For three bays across and two high, expect 32 column segments, 60 beams and
-  24 accommodation nodes. Both frame groups span the full height.
+  For three bays across and two high, expect 32 column segments, 60 beams,
+  24 nodes per frame and 12 required coupling markers. Both frame groups span the full height.
 - The preview and exporter share one geometry description. The 300 mm gap,
-  132 mm square columns, 108 mm square beams and 190 mm cubic accommodation
-  nodes follow Sketch's illustrative rendering conventions. These are assumed,
-  not structural specifications. As in Sketch, both frames have base beams and
-  only the accommodation frame has node markers. Elements overlap at grid
+  132 mm square columns, 108 mm square beams and 190 mm
+  accommodation node cubes follow Sketch's illustrative rendering conventions. These are assumed,
+  not structural specifications. Both frames have base beams and node markers. Elements overlap at grid
   intersections. Do not sum volumes for quantities or use for clash assessment.
-- Members use IfcColumn and IfcBeam. Nodes use IfcBuildingElementProxy to
+- Members use IfcColumn and IfcBeam. Nodes and coupling markers use
+  IfcBuildingElementProxy to
   avoid specifying a connection type. All solids are rectangular extrusions.
   Preview colours are local. Member tags combine the source frame ID with
   a derived role and grid indices. None identifies an installed physical item.
@@ -43,15 +43,34 @@ outside this export. The original two-storey demonstration is still selectable.
   Do not rely on revision continuity. Use localhost or HTTPS for Web Crypto.
 - No native Revit families or certified exchange view are claimed.
 
+## Nodes and required couplings
+
+The IFC and standalone preview add symbols omitted from the Sketch view.
+Service nodes use 160 mm cubes. A 50 mm square marker spans the assumed
+300 mm gap at each facing pair of nodes, including the base and top planes.
+These sizes distinguish symbols only. No material, capacity or hardware is
+specified. The XML supplies the grid. The coupling requirement is an export
+convention applied to every facing pair.
+
+For example, five bays across and three high give 48 nodes per frame and
+24 couplings. Each coupling proxy belongs to its storey and is tagged from
+the pair ID and local grid indices. It belongs to neither frame group.
+IfcRelConnectsWithRealizingElements links the accommodation node on face 1
+to the service node on face 0 with the proxy as the illustrative element.
+Each node and coupling exposes Role, Basis and PhysicalDesign through
+ExoSett_Outline. Treat the relationship as design intent only.
+
 ## Using the export in Revit 2026
 
 Use **Insert → Link IFC** in a blank project. We retain IFC4 because linking
 supported the intended coordination workflow in Revit 2026.3. Open IFC
-warned of limited support and produced no visible model. An initial linking
-failure remains unexplained.
+warned of limited support and produced no visible model. A separate linking
+failure has not been confirmed.
 
-The linked beam appeared under Structural Framing. The reviewer reported
+The earlier export without service nodes or couplings was tested. The new
+markers and relationships await Revit testing. The linked beam appeared under Structural Framing. The reviewer reported
 selectable beams and columns and Generic Models for the proxy nodes.
+See the [frame node classification review](../../docs/ifc-frame-nodes.md).
 Native parametric editing remains unverified. See the
 [interoperability findings and repeatable checks](../../docs/ifc-interoperability.md)
 for the test cases, level measurements and open questions.
@@ -92,5 +111,5 @@ with custom dimensions, plus the original two-storey sample.
 world centre (x, y, z) and size (x, y, z) in metres. Captured at `397075b`
 from the default one-bay `buildFramePair` with no facade, using each mesh's
 world translation and BoxGeometry dimensions. The example XML files came from
-Sketch's Save XML button. Compare all 32 reconstructed IFC bounds against
+Sketch's Save XML button. Compare the original 32 shared solids against
 this independent snapshot when changing the interpretation.

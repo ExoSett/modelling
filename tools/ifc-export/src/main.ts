@@ -45,7 +45,8 @@ function render(model: Geometry, source: string) {
             .join(' × ') + ' m',
         ],
         ['Members', `${count('C')} columns · ${count('B')} beams`],
-        ['Accommodation nodes', String(count('N'))],
+        ['Nodes per frame', String(count('N') / 2)],
+        ['Required couplings', String(count('K'))],
         ['Assumed frame gap', '300 mm'],
       ]
     : [
@@ -61,6 +62,7 @@ function render(model: Geometry, source: string) {
         ['Accommodation', '#407fa8'],
         ['Service', '#c46d46'],
         ['Nodes', '#222930'],
+        ['Couplings', '#179e90'],
       ]
     : [
         ['Columns', '#87a6b6'],
@@ -70,7 +72,7 @@ function render(model: Geometry, source: string) {
     .map(([k, v]) => '<span style="--paint:' + v + '">' + k + '</span>')
     .join('');
   status.textContent = p
-    ? 'Illustrative profiles. Roofs, facades and reference pods are omitted.'
+    ? 'Nodes and couplings are indicative only. Roofs, facades and reference pods are omitted.'
     : 'Illustrative model only. No engineering assessment.';
   status.classList.remove('error');
   button.disabled = false;

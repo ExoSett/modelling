@@ -24,8 +24,10 @@ WebAssembly locally and requires HTTPS or localhost. No upload is involved.
 The embedded build includes the IFC chunk. Publish all files in `dist-embed`.
 
 The IFC4 reference includes both frames with one storey per row of bays.
-Columns are split by storey and widthwise beams by bay. Each shared beam or
-accommodation node appears once. These divisions are for selection in BIM tools.
+Columns are split by storey and widthwise beams by bay for selection
+in BIM tools. Each shared beam or node appears once. The IFC adds service nodes and one required coupling
+per facing node pair, including the base and top. These illustrative markers
+leave the physical design open and do not change the Sketch view.
 Roofs, façades and pods are excluded. Shapes overlap at joints.
 Geometry changes may regenerate identifiers. In a blank Revit 2026 project,
 use **Insert → Link IFC**. Direct opening has limited IFC4 support.

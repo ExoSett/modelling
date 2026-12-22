@@ -180,7 +180,33 @@ export function readPair(xml: string): Geometry {
       }
     }
   }
+  // Append IFC-only symbols after the original members to preserve their slots.
+  // Sizes distinguish roles visually. They specify no hardware or load capacity.
+  const couplings = new Map<string, readonly [string, string]>();
+  const serviceNode = 0.16,
+    marker = 0.05;
+  for (let i = 0; i <= wide; i++) {
+    const x = i * width;
+    for (let k = 0; k <= high; k++) {
+      const suffix = (face: number) => [i, face, k].join(singleBay ? '' : '-');
+      for (const face of [0, 1])
+        add(
+          k,
+          'S-N' + suffix(face),
+          x,
+          depth + gap + face * sd,
+          k * height,
+          serviceNode,
+          serviceNode,
+          serviceNode,
+        );
+      const key = 'P-K' + i + '-' + k;
+      couplings.set(key, ['A-N' + suffix(1), 'S-N' + suffix(0)]);
+      add(k, key, x, depth + gap / 2, k * height, marker, gap, marker);
+    }
+  }
   return {
+    couplings,
     filename: 'exosett-frame-pair.ifc',
     levels,
     pair: {

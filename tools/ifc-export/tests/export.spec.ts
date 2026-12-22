@@ -76,6 +76,7 @@ test('load a saved frame pair, reject unsupported files and export changed geome
       fullPage: true,
     });
     await expect(page.locator('dl')).toContainText('32 columns · 60 beams');
+    await expect(page.locator('dl')).toContainText('Required couplings12');
     await save('frame-3x2');
     await input.setInputFiles('src/frame-3x2.xml');
     await expect(page.locator('#source')).toHaveText('frame-3x2.xml');

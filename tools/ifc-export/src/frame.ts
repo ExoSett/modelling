@@ -33,6 +33,8 @@ export interface Geometry {
     elevation: number;
     members: readonly Member[];
   }>;
+  // Coupling marker code to facing node codes, in accommodation/service order.
+  couplings?: Map<string, readonly [string, string]>;
   pair?: {
     baysWide: number;
     id: string;

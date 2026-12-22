@@ -66,6 +66,45 @@ def inspect(path):
     return {(r.is_a(), r.Name, r.GlobalId) for r in roots}
 
 
+def check_couplings(model, wide, high, service="service-frame-1", rotated=False):
+    markers = set()
+    links = model.by_type("IfcRelConnectsWithRealizingElements")
+    expected = {(i, k) for i in range(wide+1) for k in range(high+1)}
+    assert len(links) == len(expected)
+    proxies = model.by_type("IfcBuildingElementProxy")
+    assert len(proxies) == 5 * len(expected)
+    roles = {}
+    for obj in proxies:
+        assert obj.PredefinedType == "USERDEFINED"
+        defines, = obj.IsDefinedBy
+        props = defines.RelatingPropertyDefinition
+        assert props.Name == "ExoSett_Outline"
+        values = {p.Name: p.NominalValue.wrappedValue for p in props.HasProperties}
+        assert values["PhysicalDesign"] == "Unspecified"
+        roles[obj] = values["Role"]
+    def centre(obj):
+        loc = obj.ObjectPlacement.RelativePlacement.Location.Coordinates
+        h = obj.Representation.Representations[0].Items[0].Depth
+        return np.array(loc) + [0, 0, h/2]
+    for link in links:
+        a, b = link.RelatingElement, link.RelatedElement
+        marker, = link.RealizingElements
+        markers.add(marker)
+        assert marker.Tag.startswith("frame-pair-1-K")
+        i, k = map(int, marker.Tag.split("-K")[1].split("-"))
+        expected.remove((i, k))
+        sep = "" if wide == high == 1 else "-"
+        assert a.Tag == "accommodation-frame-1-N" + sep.join(map(str, (i, 1, k)))
+        assert b.Tag == service + "-N" + sep.join(map(str, (i, 0, k)))
+        assert [roles[x] for x in (a,b,marker)] == [
+            "Accommodation frame node", "Service frame node", "Required coupling"]
+        assert a.ContainedInStructure == b.ContainedInStructure == marker.ContainedInStructure
+        np.testing.assert_allclose(centre(b)-centre(a), [-.3,0,0] if rotated else [0,.3,0], atol=1e-8)
+        np.testing.assert_allclose(centre(marker), (centre(a)+centre(b))/2, atol=1e-8)
+    assert not expected and len(markers) == len(links)
+    return markers
+
+
 def inspect_pair(path, rotated=False):
     model, building = validate(path)
     assert building.Name == "frame-pair-1"
@@ -74,8 +113,8 @@ def inspect_pair(path, rotated=False):
     assert level.Elevation == (2 if rotated else 0)
     assert len(model.by_type("IfcColumn")) == 8
     assert len(model.by_type("IfcBeam")) == 16
-    assert len(model.by_type("IfcBuildingElementProxy")) == 8
-    assert len(model.by_type("IfcElement")) == 32
+    check_couplings(model, 1, 1, "services" if rotated else "service-frame-1", rotated)
+    assert len(model.by_type("IfcElement")) == 44
     relation, = level.ContainsElements
     assert set(relation.RelatedElements) == set(model.by_type("IfcElement"))
     groups = {g.Name: g for g in model.by_type("IfcGroup")}
@@ -85,7 +124,7 @@ def inspect_pair(path, rotated=False):
     boxes = []
     for name, group in groups.items():
         members, = group.IsGroupedBy
-        assert len(members.RelatedObjects) == (20 if name.startswith("accommodation") else 12)
+        assert len(members.RelatedObjects) == 20
         for item in members.RelatedObjects:
             assert item.Tag.startswith(name + "-")
             shape = ifcopenshell.geom.create_shape(settings, item)
@@ -93,7 +132,8 @@ def inspect_pair(path, rotated=False):
             lo, hi = vertices.min(axis=0), vertices.max(axis=0)
             if rotated and item.Tag == "services-C01":
                 np.testing.assert_allclose((lo + hi)/2, [-1.399-8.218, -3.909, 2+3.487/2])
-            boxes.append([name.removesuffix("-1"), *((lo + hi)/2), *(hi-lo)])
+            if not (name.startswith("service") and item.is_a("IfcBuildingElementProxy")):
+                boxes.append([name.removesuffix("-1"), *((lo + hi)/2), *(hi-lo)])
     if rotated:
         assert any(item.Tag == "services-C01" for item in relation.RelatedElements)
     else:
@@ -115,7 +155,7 @@ def inspect_grid(path, wide=3, high=2, origin_x=-4.197):
     assert len(model.by_type("IfcGroup")) == 2
     items = model.by_type("IfcElement")
     assert len({e.Tag for e in items}) == len(items)
-    grouped = []
+    grouped = list(check_couplings(model, wide, high))
     for name, group in groups.items():
         relation, = group.IsGroupedBy
         assert all(e.Tag.startswith(name + "-") for e in relation.RelatedObjects)
@@ -142,6 +182,10 @@ def inspect_grid(path, wide=3, high=2, origin_x=-4.197):
                         add("IfcColumn", x, y, k, .132, .132, 3.487)
                     if start < 0:
                         add("IfcBuildingElementProxy", x, y, k, .19, .19, .19)
+                    else:
+                        add("IfcBuildingElementProxy", x, y, k, .16, .16, .16)
+                if start < 0:
+                    add("IfcBuildingElementProxy", x, 2.159, k, .05, .30, .05)
     assert len(items) == len(expected)
     settings = ifcopenshell.geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)

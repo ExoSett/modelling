@@ -8,6 +8,7 @@ in Revit 2026.**
 
 ## Scope and evidence
 
+The tests predate the addition of service node and coupling markers.
 These are manual observations from application screenshots and tester reports.
 Each model had one accommodation frame and one service frame. The
 [experimental exporter](../tools/ifc-export/README.md) derives IFC4 from
@@ -22,7 +23,7 @@ Do not use these models for construction.
 | FreeCAD | 1 × 1 | Both frames appeared. The project tree showed individual members, frame nodes and the design limitations. |
 | FreeCAD | 5 × 3 | Three storeys appeared. A selected service column exposed its IfcColumn class, tag and GlobalId. |
 | Revit 2026.3, Open IFC | 5 × 3 | A warning indicated partial IFC4 support. No model was visible after accepting the warning. |
-| Revit 2026.3, Link IFC | 5 × 3 | A crash was reported on the first attempt. A subsequent link succeeded. Plan, elevation and 3D views showed the frame pair. |
+| Revit 2026.3, Link IFC | 5 × 3 | An initial report of a crash was followed by a successful link. A separate link failure has not been confirmed. Plan, elevation and 3D views showed the frame pair. |
 
 The Revit beam tooltip identified `accommodation-frame-1-BY5-3` under
 **Structural Framing**. The reviewer reported individually selectable beams
@@ -54,15 +55,21 @@ of the host template or numbering convention.
    a beam can be resized or assigned another section and what happens to its
    tag and identity. Changes in Revit do not update the ExoSett documents.
 
-## Open questions
+## Decisions after review
 
-- Can the initial linking failure be reproduced? Capture diagnostics if it
-  recurs. The Open IFC warning alone does not explain a link failure.
-- Which steps enabled editing, and which native parametric operations work?
-- Revit displayed the illustrative IfcBuildingElementProxy nodes as Generic
-  Models. Investigate a more specific mapping for a physical connector
-  without implying a designed structural connection.
-- Would local storey labels or zero-based numbering improve coordination?
-- Is direct opening important enough to justify a separate IFC2x3 export?
-  [Autodesk's Revit 2026 support guidance](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-DocumentPresent/files/GUID-6708CFD6-0AD7-461F-ADE8-6527423EC895.htm)
-  lists IFC4 for linking and IFC2x3 for both opening and linking.
+- Keep IFC4 and recommend linking. There is no current requirement for an
+  IFC2x3 export. [Autodesk's Revit 2026 guidance](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-DocumentPresent/files/GUID-6708CFD6-0AD7-461F-ADE8-6527423EC895.htm)
+  lists IFC4 for linking. The captured warning concerns Open IFC. The initial
+  difficulty may have been confusion between the two workflows. Revisit a
+  possible crash if it recurs with diagnostics.
+- Treat storey names and numbering as presentation choices. Changing a label
+  should preserve identity and elevation. This principle also applies to
+  component names.
+- See [Frame nodes in IFC4](ifc-frame-nodes.md) for the classification
+  recommendation and a proposed Revit check.
+
+## Awaiting evidence
+
+The steps used to edit after linking have been requested. Record which native
+parametric operations work if that information becomes available. Other
+investigations can proceed independently.
