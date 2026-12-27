@@ -1,3 +1,4 @@
+import { podBoxes } from './pod';
 import { IFC4 as I, IfcAPI, Handle, type IfcLineObject } from 'web-ifc';
 import wasm from 'web-ifc/web-ifc.wasm?url';
 import type { Geometry } from './frame';
@@ -96,6 +97,32 @@ export async function exportFrame(data: Geometry) {
         null,
       ),
     );
+    function box(w: number, d: number, h: number, x = 0, y = 0, z = 0) {
+      const rectangle = new I.IfcRectangleProfileDef(
+        I.IfcProfileTypeEnum.AREA,
+        null,
+        null,
+        size(w),
+        size(d),
+      );
+      const up = new I.IfcDirection([0, 0, 1].map((v) => new I.IfcReal(v)));
+      const solid = new I.IfcExtrudedAreaSolid(
+        rectangle,
+        axis(x, y, z),
+        up,
+        size(h),
+      );
+      return solid;
+    }
+    function shapeFor(solids: I.IfcExtrudedAreaSolid[]) {
+      const body = new I.IfcShapeRepresentation(
+        context,
+        label('Body'),
+        label('SweptSolid'),
+        solids,
+      );
+      return new I.IfcProductDefinitionShape(null, null, [body]);
+    }
     const units = new I.IfcUnitAssignment([
       new I.IfcSIUnit(I.IfcUnitEnum.LENGTHUNIT, null, I.IfcSIUnitName.METRE),
       new I.IfcSIUnit(
@@ -205,27 +232,7 @@ export async function exportFrame(data: Geometry) {
                 : null;
           const tag = frame ? frame + code.slice(1) : id + '-' + code;
           const origin = placement(at, x + w / 2, y + d / 2, z);
-          const rectangle = new I.IfcRectangleProfileDef(
-            I.IfcProfileTypeEnum.AREA,
-            null,
-            null,
-            size(w),
-            size(d),
-          );
-          const up = new I.IfcDirection([0, 0, 1].map((v) => new I.IfcReal(v)));
-          const solid = new I.IfcExtrudedAreaSolid(
-            rectangle,
-            axis(),
-            up,
-            size(h),
-          );
-          const body = new I.IfcShapeRepresentation(
-            context,
-            label('Body'),
-            label('SweptSolid'),
-            [solid],
-          );
-          const shape = new I.IfcProductDefinitionShape(null, null, [body]);
+          const shape = shapeFor([box(w, d, h)]);
           const args = [
             // Use bounded numeric slots so multi-digit grid indices never overflow the IFC GUID.
             guid(multi ? 'M' + levelIndex + '_' + index : id + code),
@@ -283,6 +290,39 @@ export async function exportFrame(data: Geometry) {
         return storey;
       },
     );
+    const pod = data.pod;
+    if (pod) {
+      const solids = podBoxes(pod).map(({ w, d, h, x, y, z }) =>
+        box(w, d, h, x, y, z),
+      );
+      const sample = write(
+        new I.IfcBuildingElementProxy(
+          guid('POD'),
+          null,
+          label('Sample accommodation pod'),
+          new I.IfcText(
+            'Withdrawn reference envelope only. No installation or material quantities implied. ' +
+              warning,
+          ),
+          label('Illustrative accommodation pod'),
+          placement(siteAt, pod.x, pod.y, pod.z),
+          shapeFor(solids),
+          new I.IfcIdentifier('sample-pod'),
+          I.IfcBuildingElementProxyTypeEnum.USERDEFINED,
+        ),
+      );
+      write(
+        new I.IfcRelContainedInSpatialStructure(
+          guid('RPOD'),
+          null,
+          null,
+          null,
+          [sample],
+          site,
+        ),
+      );
+      proxies.set('D', sample);
+    }
     if (data.couplings) {
       let index = 0;
       for (const [code, [a, s]] of data.couplings) {
@@ -312,10 +352,12 @@ export async function exportFrame(data: Geometry) {
         ['A', 'Accommodation frame node', 'Derived from grid'],
         ['S', 'Service frame node', 'Derived from grid'],
         ['P', 'Required coupling', 'Assumed at facing nodes'],
+        ['D', 'Sample accommodation pod', 'Withdrawn reference envelope'],
       ] as const) {
         const objects = [...proxies]
           .filter(([code]) => code.startsWith(prefix))
           .map(([, obj]) => obj);
+        if (!objects.length) continue;
         const prop = (name: string, value: string) =>
           new I.IfcPropertySingleValue(label(name), null, label(value), null);
         const properties = write(
@@ -328,6 +370,28 @@ export async function exportFrame(data: Geometry) {
               prop('Role', role),
               prop('Basis', basis),
               prop('PhysicalDesign', 'Unspecified'),
+              ...(prefix === 'D' && pod
+                ? [
+                    new I.IfcPropertySingleValue(
+                      label('NominalWidth'),
+                      null,
+                      length(pod.width),
+                      null,
+                    ),
+                    new I.IfcPropertySingleValue(
+                      label('NominalLength'),
+                      null,
+                      length(pod.depth),
+                      null,
+                    ),
+                    new I.IfcPropertySingleValue(
+                      label('NominalHeight'),
+                      null,
+                      length(pod.height),
+                      null,
+                    ),
+                  ]
+                : []),
             ],
           ),
         );

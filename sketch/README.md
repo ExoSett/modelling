@@ -28,7 +28,11 @@ Columns are split by storey and widthwise beams by bay for selection
 in BIM tools. Each shared beam or node appears once. The IFC adds service nodes and one required coupling
 per facing node pair, including the base and top. These illustrative markers
 leave the physical design open and do not change the Sketch view.
-Roofs, façades and pods are excluded. Shapes overlap at joints.
+Each download includes one independent sample pod at site level, withdrawn
+from the first ground-floor bay. Its dimensions follow the selected reference
+envelope even when the example is hidden, moving or inserted. Its eight corner
+blocks belong to the same object. Shoes, roofs and façades are excluded.
+The sample creates no XML placement. Shapes overlap at joints.
 Geometry changes may regenerate identifiers. In a blank Revit 2026 project,
 use **Insert → Link IFC**. Direct opening has limited IFC4 support.
 See the [interoperability results](../docs/ifc-interoperability.md) for

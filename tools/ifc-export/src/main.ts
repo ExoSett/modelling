@@ -63,6 +63,7 @@ function render(model: Geometry, source: string) {
         ['Service', '#c46d46'],
         ['Nodes', '#222930'],
         ['Couplings', '#179e90'],
+        ...(model.pod ? [['Sample pod', '#d8cfb9']] : []),
       ]
     : [
         ['Columns', '#87a6b6'],
@@ -72,7 +73,7 @@ function render(model: Geometry, source: string) {
     .map(([k, v]) => '<span style="--paint:' + v + '">' + k + '</span>')
     .join('');
   status.textContent = p
-    ? 'Nodes and couplings are indicative only. Roofs, facades and reference pods are omitted.'
+    ? 'Nodes and couplings are indicative only. Roofs and facades are omitted.'
     : 'Illustrative model only. No engineering assessment.';
   status.classList.remove('error');
   button.disabled = false;

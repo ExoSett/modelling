@@ -1,3 +1,5 @@
+import type { SamplePod } from './pod';
+
 // Fixed demonstration geometry in metres. Coordinates are lower corners
 // relative to the storey. Beam ends meet without overlapping at the corners.
 const levels = [
@@ -27,6 +29,7 @@ export type Member = readonly [
 ];
 export interface Geometry {
   filename: string;
+  pod?: SamplePod;
   levels: Array<{
     id: string;
     name: string;

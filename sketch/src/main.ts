@@ -177,7 +177,7 @@ function updateIfcControl(): void {
   ifcButton.disabled = !renderer || !supported || exportingIfc;
   ifcButton.textContent = exportingIfc ? 'Preparing IFC…' : 'Download IFC';
   ifcHelp.textContent = supported
-    ? 'Experimental IFC4 · Illustrative frames only. Excludes pods, roofs and façades. Not for construction. In Revit 2026, use Insert → Link IFC. Open IFC has limited IFC4 support.'
+    ? 'Experimental IFC4 · Illustrative frames and one withdrawn sample pod. Excludes roofs and façades. Not for construction. In Revit 2026, use Insert → Link IFC. Open IFC has limited IFC4 support.'
     : inputs
       ? 'Experimental IFC4 · Choose one frame pair to export.'
       : 'Experimental IFC4 · Check the dimensions to enable export.';

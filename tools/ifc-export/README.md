@@ -12,7 +12,7 @@ scroll to zoom and use **Reset view** to return to the starting angle. Use
 1–20 bays wide, 1–10 high and one deep. The two frames must have matching width and height.
 The converter reads core XML directly and does not require Sketch state.
 It checks the supported subset only. It rejects placed modules and larger
-arrangements. Roofs, facades, reference pods and other application data are
+arrangements. Roofs, facades and application display state are
 outside this export. The original two-storey demonstration is still selectable.
 
 ### Interpretation and limits
@@ -32,7 +32,7 @@ outside this export. The original two-storey demonstration is still selectable.
   accommodation node cubes follow Sketch's illustrative rendering conventions. These are assumed,
   not structural specifications. Both frames have base beams and node markers. Elements overlap at grid
   intersections. Do not sum volumes for quantities or use for clash assessment.
-- Members use IfcColumn and IfcBeam. Nodes and coupling markers use
+- Members use IfcColumn and IfcBeam. Sample pods, nodes and coupling markers use
   IfcBuildingElementProxy to
   avoid specifying a connection type. All solids are rectangular extrusions.
   Preview colours are local. Member tags combine the source frame ID with
@@ -42,6 +42,22 @@ outside this export. The original two-storey demonstration is still selectable.
   designs can share IDs and geometry changes can replace IDs across the file.
   Do not rely on revision continuity. Use localhost or HTTPS for Web Crypto.
 - No native Revit families or certified exchange view are claimed.
+
+## Withdrawn sample pod
+
+Sketch supplies one reference accommodation module type. The exporter uses its
+dimensions to create one site-contained IfcBuildingElementProxy aligned with
+the first ground-floor bay. Its bottom is 155 mm above the base plane. It sits
+one pod length plus 500 mm out from the inserted position along the local
+withdrawal axis. Its placement is relative to the site, with no frame group
+or connection. This illustration creates no placement in the source model.
+
+The shell is inset 2 mm on each face. Eight illustrative 140 mm corner blocks
+reach the nominal bounds and overlap the shell. All nine solids form one
+product. Shoes are omitted. ExoSett_Outline records the nominal width, length
+and height in metres. Preview colours are local. For older standalone XML
+without a reference type the converter exports the frame pair alone. It rejects
+ambiguous multiple reference types.
 
 ## Nodes and required couplings
 
@@ -67,8 +83,8 @@ supported the intended coordination workflow in Revit 2026.3. Open IFC
 warned of limited support and produced no visible model. A separate linking
 failure has not been confirmed.
 
-The earlier export without service nodes or couplings was tested. The new
-markers and relationships await Revit testing. The linked beam appeared under Structural Framing. The reviewer reported
+The earlier export without service nodes or couplings was tested. The newer
+markers, relationships and sample pod await Revit testing. The linked beam appeared under Structural Framing. The reviewer reported
 selectable beams and columns and Generic Models for the proxy nodes.
 See the [frame node classification review](../../docs/ifc-frame-nodes.md).
 Native parametric editing remains unverified. See the

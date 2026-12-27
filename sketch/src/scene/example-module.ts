@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import { DIMENSIONS_METRES, geometryForModel, podForModel, type SketchModel } from '../model/model';
 
+import {
+  nodeHalf as NODE_HALF,
+  shoeThickness as SHOE_THICKNESS,
+  podBase as MODULE_BASE,
+  cornerSize,
+  shellInset,
+  withdrawal,
+} from '../../../tools/ifc-export/src/pod';
+
 const cell = DIMENSIONS_METRES.accommodationCell;
 const envelope = DIMENSIONS_METRES.module1CCC;
-const NODE_HALF = 0.095;
-const SHOE_THICKNESS = 0.06;
-export const MODULE_BASE = NODE_HALF + SHOE_THICKNESS;
-export const MODULE_TRAVEL = envelope.depth + 0.5;
+export { MODULE_BASE };
+export const MODULE_TRAVEL = withdrawal(envelope.depth);
 
 // Keep the full reference envelope. Shoes connect the existing node centres to
 // the exact lower envelope corners (180 mm inward, 70 mm outward in depth).
@@ -43,7 +50,11 @@ export function buildExampleModule(model: Pick<SketchModel, 'pod'> = {}) {
   module.name = 'module-envelope';
   const shell = new THREE.Mesh(
     // Recess the shell slightly so the corner blocks have no coplanar faces.
-    new THREE.BoxGeometry(envelope.width - 0.004, envelope.depth - 0.004, envelope.height - 0.004),
+    new THREE.BoxGeometry(
+      envelope.width - 2 * shellInset,
+      envelope.depth - 2 * shellInset,
+      envelope.height - 2 * shellInset,
+    ),
     shellMaterial,
   );
   shell.position.set(cell.width / 2, cell.depth / 2, MODULE_BASE + envelope.height / 2);
@@ -58,16 +69,19 @@ export function buildExampleModule(model: Pick<SketchModel, 'pod'> = {}) {
     shoe.position.set((node.x + corner.x) / 2, node.y, NODE_HALF + SHOE_THICKNESS / 2);
     group.add(shoe);
     // Abstract corner blocks sit inside the envelope; no detailed ISO fittings.
-    for (const z of [MODULE_BASE, MODULE_BASE + envelope.height - 0.14]) {
-      const block = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), cornerMaterial);
+    for (const z of [MODULE_BASE, MODULE_BASE + envelope.height - cornerSize]) {
+      const block = new THREE.Mesh(
+        new THREE.BoxGeometry(cornerSize, cornerSize, cornerSize),
+        cornerMaterial,
+      );
       block.position.set(
-        corner.x + (corner.x < cell.width / 2 ? 0.07 : -0.07),
-        corner.y + (corner.y < cell.depth / 2 ? 0.07 : -0.07),
-        z + 0.07,
+        corner.x + (corner.x < cell.width / 2 ? cornerSize / 2 : -cornerSize / 2),
+        corner.y + (corner.y < cell.depth / 2 ? cornerSize / 2 : -cornerSize / 2),
+        z + cornerSize / 2,
       );
       module.add(block);
     }
   }
   group.add(module);
-  return { group, module, travel: envelope.depth + 0.5 };
+  return { group, module, travel: withdrawal(envelope.depth) };
 }

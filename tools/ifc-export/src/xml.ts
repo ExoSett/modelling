@@ -1,3 +1,4 @@
+import { podBase, cornerSize, withdrawal, type SamplePod } from './pod';
 import type { Geometry, Member } from './frame';
 
 const namespace = 'https://www.exosett.com/xml/model';
@@ -69,9 +70,7 @@ export function readPair(xml: string): Geometry {
   )
     throw Error('Choose one pair, 1–20 bays wide, 1–10 high and one deep.');
   if (children(root, 'modulePlacements').some((e) => e.children.length))
-    throw Error(
-      'Placed modules are unsupported in this frame-only experiment.',
-    );
+    throw Error('Placed modules are unsupported in this experiment.');
   const p = one(pair, 'placement'),
     rotation = number(p, 'rotation');
   if (![0, 90, 180, 270].includes(rotation))
@@ -108,6 +107,31 @@ export function readPair(xml: string): Geometry {
   }));
   const cos = [1, 0, -1, 0][rotation / 90]!,
     sin = [0, 1, 0, -1][rotation / 90]!;
+  // Sketch always supplies one reference type. Older frame-only XML can omit it.
+  const types = children(root, 'moduleTypes').flatMap((e) =>
+    children(e, 'accommodationModuleType'),
+  );
+  let pod: SamplePod | undefined;
+  if (types.length > 1) throw Error('Expected a single reference pod type.');
+  if (types.length) {
+    const dims = one(types[0]!, 'dimensions');
+    const w = measure(dims, 'width'),
+      d = measure(dims, 'depth'),
+      h = measure(dims, 'height');
+    if ([w, d, h].some((v) => v <= 2 * cornerSize || v > 100))
+      throw Error('Invalid reference pod dimensions.');
+    const x = width / 2,
+      y = depth / 2 - withdrawal(d);
+    pod = {
+      width: w,
+      depth: d,
+      height: h,
+      x: ox + cos * x - sin * y,
+      y: oy + sin * x + cos * y,
+      z: elevation + podBase,
+      rotated: sin !== 0,
+    };
+  }
   function add(
     plane: number,
     code: string,
@@ -206,6 +230,7 @@ export function readPair(xml: string): Geometry {
     }
   }
   return {
+    pod,
     couplings,
     filename: 'exosett-frame-pair.ifc',
     levels,

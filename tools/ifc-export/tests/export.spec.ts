@@ -70,6 +70,24 @@ test('load a saved frame pair, reject unsupported files and export changed geome
     await input.setInputFiles('src/one-bay.xml');
     await expect(page.locator('#source')).toHaveText('one-bay.xml');
     await save('pair-repeat');
+    await load(xml.replace(/<moduleTypes>[\s\S]*?<\/moduleTypes>/, ''));
+    await expect(page.locator('#source')).toHaveText('custom.xml');
+    await save('without-pod');
+    const ids = (name: string) =>
+      new Set(
+        Array.from(
+          readFileSync('test-results/' + name + '.ifc', 'utf8').matchAll(
+            /=IFC\w+\('([A-Za-z0-9_$]{22})',/g,
+          ),
+          (match) => match[1],
+        ),
+      );
+    const frame = ids('without-pod');
+    const withPod = ids('pair');
+    expect(frame.size).toBeGreaterThan(44);
+    expect([...frame].every((id) => withPod.has(id))).toBe(true);
+    // The sample, site containment, property set and its assignment.
+    expect(withPod.size).toBe(frame.size + 4);
     await page.locator('select').selectOption('grid');
     await page.screenshot({
       path: 'test-results/frame-3x2.png',

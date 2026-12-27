@@ -54,7 +54,11 @@ export function ifcBrowserTests(path: string): void {
         expect(text).toContain("FILE_SCHEMA(('IFC4'))");
         expect(text.match(/=IFCBEAM\(/g)).toHaveLength(2 * (3 * wide + 1) * (high + 1));
         expect(text.match(/=IFCCOLUMN\(/g)).toHaveLength(4 * (wide + 1) * high);
-        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(5 * (wide + 1) * (high + 1));
+        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(/g)).toHaveLength(
+          5 * (wide + 1) * (high + 1) + 1,
+        );
+        expect(text.match(/=IFCBUILDINGELEMENTPROXY\(.*'sample-pod'/g)).toHaveLength(1);
+        expect(text).toContain('Withdrawn reference envelope');
         expect(text.match(/=IFCRELCONNECTSWITHREALIZINGELEMENTS\(/g)).toHaveLength(
           (wide + 1) * (high + 1),
         );
@@ -93,6 +97,14 @@ export function ifcBrowserTests(path: string): void {
       await source.saveAs(info.outputPath('frame-5x3.xml'));
       const large = await save('frame-5x3', 5, 3);
       expect(large).toContain('service-frame-1-N5-0-3');
+      await page.goto(
+        path +
+          '?layout=1&h=1&w=1&d=0&roof=none&accommodation_facade=none&module=2&pod_width=3.27&pod_length=8.1&pod_height=3.12',
+      );
+      await expect(page.locator('#move-module')).toHaveText('Withdraw pod');
+      const inserted = await save('custom-pod');
+      expect(inserted).toContain("'NominalWidth',$,IFCLENGTHMEASURE(3.27)");
+      expect(inserted).toContain('IFCCARTESIANPOINT((0.,-9.55,0.155))');
       expect(faults).toEqual([]);
     } finally {
       await info.attach('first-party-errors', {

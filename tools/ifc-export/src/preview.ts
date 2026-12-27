@@ -1,3 +1,4 @@
+import { podBoxes } from './pod';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Geometry } from './frame';
@@ -27,9 +28,9 @@ export function preview(canvas: HTMLCanvasElement) {
     transparent: true,
     opacity: 0.65,
   });
-  const paints = [0x407fa8, 0xc46d46, 0x222930, 0x87a6b6, 0x179e90].map(
-    (color) => new T.MeshStandardMaterial({ color }),
-  );
+  const paints = [
+    0x407fa8, 0xc46d46, 0x222930, 0x87a6b6, 0x179e90, 0xd8cfb9,
+  ].map((color) => new T.MeshStandardMaterial({ color }));
   const render = () => renderer.render(scene, camera);
   controls.addEventListener('change', render);
   let scale = 6;
@@ -66,6 +67,20 @@ export function preview(canvas: HTMLCanvasElement) {
         mesh.add(new T.LineSegments(edge, outline));
         solids.add(mesh);
       }
+    const pod = data.pod;
+    if (pod) {
+      for (const [index, part] of podBoxes(pod).entries()) {
+        const mesh = new T.Mesh(cube, paints[index ? 2 : 5]);
+        mesh.scale.set(part.w, part.d, part.h);
+        mesh.position.set(
+          pod.x + part.x,
+          pod.y + part.y,
+          pod.z + part.z + part.h / 2,
+        );
+        mesh.add(new T.LineSegments(edge, outline));
+        solids.add(mesh);
+      }
+    }
     const box = new T.Box3().setFromObject(solids);
     solids.position.copy(box.getCenter(new T.Vector3())).negate();
     scale = box.getSize(new T.Vector3()).length() * 0.53;

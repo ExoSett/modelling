@@ -8,12 +8,13 @@ in Revit 2026.**
 
 ## Scope and evidence
 
-The tests predate the addition of service node and coupling markers.
+The application tests below predate the service nodes, couplings and sample pod.
 These are manual observations from application screenshots and tester reports.
 Each model had one accommodation frame and one service frame. The
 [experimental exporter](../tools/ifc-export/README.md) derives IFC4 from
 Sketch's 1.0.0 XML. Keep the XML as the authoritative design record.
-The export omits pods, roofs and façades. Profiles, node shapes and the
+Current Sketch exports include a withdrawn sample pod at site level and omit
+shoes, roofs and façades. Profiles, node shapes and the
 gap between frames are illustrative. No engineering assessment was made.
 Do not use these models for construction.
 
@@ -54,6 +55,17 @@ of the host template or numbering convention.
 4. If converting the link, work in a copy. Record the commands used, whether
    a beam can be resized or assigned another section and what happens to its
    tag and identity. Changes in Revit do not update the ExoSett documents.
+5. Verify that the sample pod selects as one object, including all eight corners.
+   Check the nominal dimensions and alignment with the first bay. Record whether
+   the host allows copying one object and transferring the complete model.
+6. In a separate working project, unload the link after transfer. Duplicate the
+   pod, move copies into bays, replace a frame node and a coupling, then save
+   and reopen. Record the operations that succeeded and any lost properties.
+
+The IfcOpenShell check in `tools/ifc-export/tests/validate.py` duplicates the
+pod and its geometry in memory, moves the copy into the first bay, deletes
+the original and checks the frame placements after reopening. Revit transfer
+and editing still require separate verification.
 
 ## Decisions after review
 

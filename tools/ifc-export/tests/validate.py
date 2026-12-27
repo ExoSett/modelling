@@ -72,7 +72,7 @@ def check_couplings(model, wide, high, service="service-frame-1", rotated=False)
     expected = {(i, k) for i in range(wide+1) for k in range(high+1)}
     assert len(links) == len(expected)
     proxies = model.by_type("IfcBuildingElementProxy")
-    assert len(proxies) == 5 * len(expected)
+    assert len(proxies) == 5 * len(expected) + 1
     roles = {}
     for obj in proxies:
         assert obj.PredefinedType == "USERDEFINED"
@@ -105,6 +105,75 @@ def check_couplings(model, wide, high, service="service-frame-1", rotated=False)
     return markers
 
 
+def check_pod(model, origin_x, rotated=False):
+    site, = model.by_type("IfcSite")
+    relation, = site.ContainsElements
+    pod, = relation.RelatedElements
+    assert pod.is_a("IfcBuildingElementProxy") and pod.Tag == "sample-pod"
+    assert pod.ObjectPlacement.PlacementRelTo == site.ObjectPlacement
+    assert not (pod.HasAssignments or pod.ConnectedTo or pod.ConnectedFrom)
+    assert pod.ContainedInStructure == (relation,)
+    props, = pod.IsDefinedBy
+    values = {p.Name: p.NominalValue.wrappedValue
+              for p in props.RelatingPropertyDefinition.HasProperties}
+    assert values["Role"] == "Sample accommodation pod"
+    dims = [values["Nominal" + axis] for axis in ("Width", "Length", "Height")]
+    np.testing.assert_allclose(dims, [2.438, 6.058, 2.896])
+    body, = pod.Representation.Representations
+    assert len(body.Items) == 9
+    corners = set()
+    for solid in body.Items:
+        profile = solid.SweptArea
+        if np.allclose([profile.XDim, profile.YDim, solid.Depth], .14):
+            corners.add(tuple(np.round(solid.Position.Location.Coordinates, 6)))
+    w, d = (6.058, 2.438) if rotated else (2.438, 6.058)
+    assert corners == {(round(i*(w-.14)/2, 6), round(j*(d-.14)/2, 6), z)
+                       for i in (-1, 1) for j in (-1, 1) for z in (0, 2.756)}
+    settings = ifcopenshell.geom.settings()
+    settings.set(settings.USE_WORLD_COORDS, True)
+    shape = ifcopenshell.geom.create_shape(settings, pod)
+    verts = np.array(shape.geometry.verts).reshape(-1, 3)
+    lo, hi = verts.min(axis=0), verts.max(axis=0)
+    np.testing.assert_allclose(hi-lo, [w, d, 2.896])
+    # The nearest face is 570 mm outside the front grid line.
+    expected = [origin_x + .57, -3.909+.18, 2.155] if rotated else [
+        origin_x + .18, -3.909-.57-d, .155]
+    np.testing.assert_allclose(lo, expected, atol=1e-8)
+    return pod
+
+
+def check_copy(path):
+    """Exercise independent editing in memory without changing the download."""
+    from ifcopenshell.api.geometry import edit_object_placement
+    from ifcopenshell.api.root import copy_class, remove_product
+    from ifcopenshell.util.element import copy_deep
+    from ifcopenshell.util.placement import get_local_placement
+
+    model = ifcopenshell.open(str(path))
+    site, = model.by_type("IfcSite")
+    pod, = site.ContainsElements[0].RelatedElements
+    original = get_local_placement(pod.ObjectPlacement)
+    frame = {e.GlobalId: get_local_placement(e.ObjectPlacement)
+             for e in model.by_type("IfcElement") if e != pod}
+    duplicate = copy_class(model, product=pod)
+    # copy_class intentionally excludes geometry. Give the copy its own solids.
+    duplicate.Representation = copy_deep(
+        model, pod.Representation, exclude=["IfcGeometricRepresentationContext"])
+    target = original.copy()
+    target[1, 3] += 6.558
+    edit_object_placement(model, product=duplicate, matrix=target)
+    np.testing.assert_allclose(get_local_placement(pod.ObjectPlacement), original)
+    remove_product(model, product=pod)
+    reopened = ifcopenshell.file.from_string(model.to_string())
+    moved = reopened.by_guid(duplicate.GlobalId)
+    np.testing.assert_allclose(get_local_placement(moved.ObjectPlacement), target)
+    assert len(moved.Representation.Representations[0].Items) == 9
+    assert len(reopened.by_type("IfcElement")) == len(frame) + 1
+    for guid, matrix in frame.items():
+        np.testing.assert_allclose(get_local_placement(reopened.by_guid(guid).ObjectPlacement), matrix)
+    print(f"{path.name}: copied and moved pod, deleted original and reopened with frame intact")
+
+
 def inspect_pair(path, rotated=False):
     model, building = validate(path)
     assert building.Name == "frame-pair-1"
@@ -114,9 +183,10 @@ def inspect_pair(path, rotated=False):
     assert len(model.by_type("IfcColumn")) == 8
     assert len(model.by_type("IfcBeam")) == 16
     check_couplings(model, 1, 1, "services" if rotated else "service-frame-1", rotated)
-    assert len(model.by_type("IfcElement")) == 44
+    pod = check_pod(model, -1.399, rotated)
+    assert len(model.by_type("IfcElement")) == 45
     relation, = level.ContainsElements
-    assert set(relation.RelatedElements) == set(model.by_type("IfcElement"))
+    assert set(relation.RelatedElements) == set(model.by_type("IfcElement")) - {pod}
     groups = {g.Name: g for g in model.by_type("IfcGroup")}
     assert set(groups) == {"accommodation-frame-1", "services" if rotated else "service-frame-1"}
     settings = ifcopenshell.geom.settings()
@@ -153,7 +223,8 @@ def inspect_grid(path, wide=3, high=2, origin_x=-4.197):
     groups = {g.Name: g for g in model.by_type("IfcGroup")}
     assert set(groups) == {"accommodation-frame-1", "service-frame-1"}
     assert len(model.by_type("IfcGroup")) == 2
-    items = model.by_type("IfcElement")
+    pod = check_pod(model, origin_x)
+    items = [e for e in model.by_type("IfcElement") if e != pod]
     assert len({e.Tag for e in items}) == len(items)
     grouped = list(check_couplings(model, wide, high))
     for name, group in groups.items():
@@ -215,6 +286,7 @@ if __name__ == "__main__":
     assert inspect_pair(directory / "rotated.ifc", rotated=True) != pair_ids
     print(f"Stable identities for all {len(pair_ids)} frame pair objects and relationships")
 
+    check_copy(directory / "frame-3x2.ifc")
     ids = inspect_grid(directory / "frame-3x2.ifc")
     assert inspect_grid(directory / "frame-3x2-repeat.ifc") == ids
     inspect_grid(directory / "frame-20x10.ifc", 20, 10, -1.399)
