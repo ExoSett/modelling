@@ -335,7 +335,7 @@ facadeSelect.addEventListener('change', () => {
     ...model,
     facade: isFacadeStyleId(styleId) ? { styleId } : undefined,
   };
-  renderer.setModel(model, renderer.cameraState(), false, true);
+  renderer.setModel(model, renderer.cameraState());
   announce(
     model.facade
       ? `${FACADE_STYLES.find((style) => style.id === model.facade?.styleId)?.label} on all bays`
@@ -409,7 +409,8 @@ fileInput.addEventListener('change', async () => {
     leaveExtension();
     model = loaded;
     writeInputs();
-    renderer.setModel(model, model.camera);
+    // XML carries no example position. Keep the existing load behaviour.
+    renderer.setModel(model, model.camera, false, showModule.checked ? 2 : 0);
     updateFacts();
     announce([`Loaded ${file.name}`, ...new Set(warnings)].join(' '));
   } catch (error) {
@@ -430,7 +431,6 @@ try {
   renderer.setModel(
     model,
     undefined,
-    false,
     false,
     extensionActive ? 0 : moduleStateFromUrl(new URL(window.location.href)),
   );

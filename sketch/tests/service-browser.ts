@@ -28,7 +28,10 @@ export function serviceBrowserTests(path: string): void {
       await expect(field).toHaveValue('1.6');
       const canvas = page.locator('#viewport');
       const before = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL());
+      const move = page.locator('#move-module');
+      const visible = page.locator('#show-module');
       await field.fill('5');
+      await expect(move).toHaveText('Insert pod');
       await expect
         .poll(() => canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL()))
         .not.toBe(before);
@@ -37,6 +40,18 @@ export function serviceBrowserTests(path: string): void {
       for (const layout of ['double', 'quadrangle', 'single']) {
         await page.locator('#building-layout').selectOption(layout);
         await expect(field).toHaveValue('5');
+        await expect(move).toHaveText('Insert pod');
+        await field.fill('3');
+        await expect(move).toHaveText('Insert pod');
+        await move.click();
+        await field.fill('4');
+        await expect(move).toHaveText('Withdraw pod');
+        await move.click();
+        await visible.uncheck();
+        await field.fill('5');
+        await expect(visible).not.toBeChecked();
+        await visible.check();
+        await expect(move).toHaveText('Insert pod');
       }
       await field.fill('2.375');
       expect(await field.evaluate((node: HTMLInputElement) => node.checkValidity())).toBe(true);
@@ -56,7 +71,9 @@ export function serviceBrowserTests(path: string): void {
       await page.locator('#building-layout').selectOption('double');
       await page.locator('#depth').fill('0');
       await page.locator('#roof-type').selectOption('gable');
+      await expect(move).toHaveText('Insert pod');
       await page.locator('#facade-style').selectOption('brick-window');
+      await expect(move).toHaveText('Insert pod');
       await field.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath('service-depth-5m.png') });
       const pending = page.waitForEvent('download');

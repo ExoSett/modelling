@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import * as THREE from 'three';
 import { buildBuilding, disposeBuilding } from '../../src/scene/building';
+import { buildExampleModule } from '../../src/scene/example-module';
 import type { SketchModel } from '../../src/model/model';
 
 async function cameraState(page: Page) {
@@ -25,6 +26,10 @@ async function cameraState(page: Page) {
 
 function bounds(model: SketchModel) {
   const building = buildBuilding(model);
+  // The default withdrawn pod remains in the fitted view after each edit.
+  const example = buildExampleModule(model);
+  example.module.position.y = -example.travel;
+  building.children[0]!.children[0]!.add(example.group);
   const box = new THREE.Box3().setFromObject(building);
   disposeBuilding(building);
   return box;

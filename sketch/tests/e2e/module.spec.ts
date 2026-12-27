@@ -33,10 +33,13 @@ test('reduced motion changes endpoints immediately and rebuilds cancel movement'
   await page.locator('#move-module').click();
   await expect(page.locator('#move-module')).toHaveText('Insert pod');
   await page.locator('#cells-high').fill('2');
+  await expect(page.locator('#move-module')).toHaveText('Insert pod');
+  await page.locator('#move-module').click();
   await expect(page.locator('#move-module')).toHaveText('Withdraw pod');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.locator('#move-module').click();
   await expect(page.locator('#facade-style')).toBeDisabled();
+  await page.locator('#cells-wide').fill('2');
   await expect(page.locator('#move-module')).toHaveText('Insert pod');
   await page.locator('#facade-style').selectOption('stone-bars');
   await expect(page.locator('#move-module')).toBeDisabled();

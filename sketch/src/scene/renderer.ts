@@ -130,7 +130,6 @@ export class SketchRenderer {
     model: SketchModel,
     cameraState?: CameraState,
     reframe = false,
-    preserveExample = false,
     moduleState?: ModuleState,
   ): void {
     this.clearPresentation();
@@ -144,11 +143,10 @@ export class SketchRenderer {
       this.scene.remove(this.building);
       disposeBuilding(this.building);
     }
+    // Edits keep the chosen endpoint, even during travel. Recompute the
+    // camera bounds and travel distance for the new geometry independently.
     this.motion = undefined;
-    if (!preserveExample) {
-      this.withdrawn = false;
-      this.demonstrationBounds = undefined;
-    }
+    this.demonstrationBounds = undefined;
     if (moduleState !== undefined) {
       this.showExample = moduleState !== 0;
       this.withdrawn = moduleState === 1;
