@@ -1,3 +1,4 @@
+import { DEFAULT_VIEW, loadBob, positionBob } from './bob';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ModuleState } from '../model/url';
@@ -13,6 +14,7 @@ export class SketchRenderer {
   private readonly controls: OrbitControls;
   private readonly resizeObserver: ResizeObserver;
   private readonly sun = new THREE.DirectionalLight(0xffffff, 3.2);
+  private readonly bob = new THREE.Group();
   private building?: THREE.Group;
   private presentation?: SketchPresentation;
   private requestedFrame?: number;
@@ -121,6 +123,15 @@ export class SketchRenderer {
     grid.position.z = -0.1;
     this.scene.add(grid);
 
+    // A scene sibling stays outside the building's bounds and disposal lifecycle.
+    this.scene.add(this.bob);
+    loadBob()
+      .then((figure) => {
+        this.bob.add(figure);
+        this.requestRender();
+      })
+      .catch((error) => console.warn('Unable to load Bob', error));
+
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas.parentElement ?? canvas);
     this.resize();
@@ -152,6 +163,7 @@ export class SketchRenderer {
       this.withdrawn = moduleState === 1;
     }
     this.hasFacade = !!model.facade;
+    positionBob(this.bob, model);
     this.building = buildBuilding(model);
     this.example = buildExampleModule(model);
     this.example.group.visible = this.showExample;
@@ -209,7 +221,7 @@ export class SketchRenderer {
   }
 
   resetView(animate = true): void {
-    this.fitView(new THREE.Vector3(1, -1.25, 0.85).normalize(), new THREE.Vector3(), animate);
+    this.fitView(DEFAULT_VIEW.clone(), new THREE.Vector3(), animate);
   }
 
   private fitView(

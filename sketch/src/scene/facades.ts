@@ -1,3 +1,4 @@
+import { FINISHED_FLOOR_Z } from './datum';
 import * as THREE from 'three';
 import {
   geometryForModel,
@@ -8,8 +9,6 @@ import {
 
 const PANEL_DEPTH = 0.1;
 const FRONT_Y = -PANEL_DEPTH / 2 - 0.1;
-// Provisional finished-floor datum for an installed module within the cell.
-const BALCONY_FLOOR_SURFACE_Z = 0.18;
 const BALCONY_FLOOR_THICKNESS = 0.09;
 const BALCONY_GUARD_HEIGHT = 1.1;
 const BALCONY_RAIL_THICKNESS = 0.04;
@@ -63,7 +62,7 @@ function openingFor(width: number, height: number, sliding: boolean): Opening {
   return {
     width: width * (sliding ? 0.74 : 0.52),
     height: openingHeight,
-    centreZ: sliding ? BALCONY_FLOOR_SURFACE_Z + openingHeight / 2 : height * 0.57,
+    centreZ: sliding ? FINISHED_FLOOR_Z + openingHeight / 2 : height * 0.57,
   };
 }
 
@@ -176,10 +175,10 @@ function addBalcony(group: THREE.Group, width: number): void {
   box(
     group,
     [balconyWidth, projection, BALCONY_FLOOR_THICKNESS],
-    [width / 2, FRONT_Y - projection / 2, BALCONY_FLOOR_SURFACE_Z - BALCONY_FLOOR_THICKNESS / 2],
+    [width / 2, FRONT_Y - projection / 2, FINISHED_FLOOR_Z - BALCONY_FLOOR_THICKNESS / 2],
     balconyMaterial,
   );
-  const railCentreZ = BALCONY_FLOOR_SURFACE_Z + BALCONY_GUARD_HEIGHT - BALCONY_RAIL_THICKNESS / 2;
+  const railCentreZ = FINISHED_FLOOR_Z + BALCONY_GUARD_HEIGHT - BALCONY_RAIL_THICKNESS / 2;
   box(
     group,
     [balconyWidth, 0.035, BALCONY_RAIL_THICKNESS],
@@ -194,7 +193,7 @@ function addBalcony(group: THREE.Group, width: number): void {
     box(
       group,
       [0.025, 0.025, uprightHeight],
-      [x, FRONT_Y - projection, BALCONY_FLOOR_SURFACE_Z + uprightHeight / 2],
+      [x, FRONT_Y - projection, FINISHED_FLOOR_Z + uprightHeight / 2],
       darkMaterial,
     );
   }
