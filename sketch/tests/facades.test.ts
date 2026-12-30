@@ -2,6 +2,35 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { DIMENSIONS_METRES, FACADE_STYLES } from '../src/model/model';
 import { buildFacades } from '../src/scene/facades';
+import { FINISHED_FLOOR_Z } from '../src/scene/datum';
+
+it('aligns the balcony deck and sliding opening with the finished floor on each storey', () => {
+  const facades = buildFacades({
+    cellsWide: 1,
+    cellsHigh: 2,
+    facade: { styleId: 'timber-balcony' },
+  })!;
+  facades.updateMatrixWorld(true);
+  const { width, height } = DIMENSIONS_METRES.accommodationCell;
+  expect(FINISHED_FLOOR_Z).toBeCloseTo(0.305, 6);
+  for (const storey of [0, 1]) {
+    const floor = storey * height + FINISHED_FLOOR_Z;
+    const x = width * 0.55;
+    const down = new THREE.Raycaster(
+      new THREE.Vector3(x, -0.5, floor + 1),
+      new THREE.Vector3(0, 0, -1),
+    );
+    expect(down.intersectObject(facades)[0]!.point.z).toBeCloseTo(floor, 6);
+    const through = new THREE.Raycaster(
+      new THREE.Vector3(x, -0.5, floor + 1),
+      new THREE.Vector3(0, 1, 0),
+    );
+    const glass = through
+      .intersectObject(facades)
+      .find(({ object }) => object instanceof THREE.Mesh && object.material.transparent)!;
+    expect(new THREE.Box3().setFromObject(glass.object).min.z).toBeCloseTo(floor, 6);
+  }
+});
 
 describe('facade glazing', () => {
   for (const style of FACADE_STYLES) {
