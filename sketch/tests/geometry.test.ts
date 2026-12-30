@@ -105,3 +105,42 @@ it('imports millimetres and warns when reducing multiple definitions to the firs
     'This specification is too complex for Sketch. Some detail has been omitted.',
   );
 });
+
+for (const roof of ['flat', 'gable', 'space-frame'] as const) {
+  it(`places ${roof} roofs across shared and separate pairs`, () => {
+    for (const [layout, depth, count] of [
+      ['single', 0, 1],
+      ['double', 0, 1],
+      ['double', 2, 2],
+      ['quadrangle', 2, 4],
+    ] as const) {
+      const model = { ...DEFAULT_MODEL, layout, depth, cellsWide: 4, roof };
+      const building = buildBuilding(model);
+      const roofs = building.getObjectsByProperty('name', `roof-${roof}`);
+      expect(roofs).toHaveLength(roof === 'space-frame' ? 1 : count);
+      building.updateMatrixWorld(true);
+      const down = new THREE.Raycaster(new THREE.Vector3(0, 0, 100), new THREE.Vector3(0, 0, -1));
+      expect(down.intersectObjects(roofs).length > 0).toBe(count === 1 || roof === 'space-frame');
+      if (layout === 'quadrangle' && roof !== 'space-frame') {
+        const bounds = roofs.map((wing) => new THREE.Box3().setFromObject(wing));
+        for (const [index, wing] of roofs.entries()) {
+          expect(bounds[index]!.intersectsBox(bounds[(index + 1) % 4]!)).toBe(false);
+          const standalone = buildBuilding({
+            ...model,
+            layout: 'single',
+            depth: 0,
+            cellsWide: index % 2 ? depth : model.cellsWide,
+          });
+          const singleRoof = standalone.getObjectByName(`roof-${roof}`)!;
+          const panels = (group: THREE.Object3D) =>
+            group.children.map(
+              (child) => (child as THREE.Mesh<THREE.BoxGeometry>).geometry.parameters,
+            );
+          expect(panels(wing)).toEqual(panels(singleRoof));
+          disposeBuilding(standalone);
+        }
+      }
+      disposeBuilding(building);
+    }
+  });
+}

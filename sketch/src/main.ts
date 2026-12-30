@@ -11,8 +11,8 @@ import {
   LIMITS,
   isFacadeStyleId,
   isBuildingLayout,
+  hasSeparatePairs,
   isRoofType,
-  allowedRoofTypes,
   normalizedRoofType,
   type SketchModel,
 } from './model/model';
@@ -191,10 +191,9 @@ function updateFacts(): void {
 }
 
 function updateRoofControl(): void {
-  const allowed = allowedRoofTypes(model);
   const selected = normalizedRoofType(model);
   roofSelect.replaceChildren();
-  for (const roof of ROOF_TYPES.filter((candidate) => allowed.includes(candidate.id))) {
+  for (const roof of ROOF_TYPES) {
     const option = document.createElement('option');
     option.value = roof.id;
     option.textContent = roof.label;
@@ -202,9 +201,9 @@ function updateRoofControl(): void {
   }
   roofSelect.value = selected;
   roofSelect.disabled = false;
-  roofHelp.textContent = allowed.includes('space-frame')
-    ? 'A space frame can cover the complete footprint and void.'
-    : 'Choose corrugated metal or a terracotta-tiled gable.';
+  roofHelp.textContent = hasSeparatePairs(model)
+    ? 'Flat and gable roofs cover each pair separately. A space frame spans the whole building.'
+    : 'A space frame can cover the complete footprint and void.';
 }
 
 function updateDepthControl(layout = model.layout ?? 'single'): void {
@@ -286,7 +285,6 @@ function rebuildFromInputs(): void {
   }
   leaveExtension();
   model = next;
-  model.roof = normalizedRoofType(model);
   updateDepthControl();
   updateRoofControl();
   renderer.setModel(model, undefined, true);

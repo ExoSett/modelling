@@ -1,16 +1,13 @@
 import * as THREE from 'three';
-import { geometryForModel, type SketchModel } from '../model/model';
+import { geometryForModel, hasSeparatePairs, type SketchModel } from '../model/model';
 import { buildFramePair, disposeFramePair } from './frame-pair';
 import { buildRoof, type RoofFootprint } from './roofs';
 
-import { pairPlacements } from '../model/placement';
+import { framePairDepth, pairPlacements } from '../model/placement';
 export { pairPlacements } from '../model/placement';
 
 export function buildingFootprint(model: SketchModel): RoofFootprint {
-  const depth =
-    geometryForModel(model).accommodationCell.depth +
-    geometryForModel(model).interFrameGap +
-    geometryForModel(model).serviceCell.depth;
+  const depth = framePairDepth(model);
   const bounds = new THREE.Box2();
   for (const placement of pairPlacements(model)) {
     const width = placement.cellsWide * geometryForModel(model).accommodationCell.width;
@@ -34,6 +31,8 @@ export function buildingFootprint(model: SketchModel): RoofFootprint {
 export function buildBuilding(model: SketchModel): THREE.Group {
   const building = new THREE.Group();
   building.name = 'building';
+  const separateRoofs =
+    (model.roof === 'flat' || model.roof === 'gable') && hasSeparatePairs(model);
   for (const [index, placement] of pairPlacements(model).entries()) {
     const instance = new THREE.Group();
     instance.name = `frame-pair-${index + 1}`;
@@ -41,9 +40,19 @@ export function buildBuilding(model: SketchModel): THREE.Group {
     instance.position.set(placement.x, placement.y, 0);
     instance.rotation.z = THREE.MathUtils.degToRad(placement.rotation);
     instance.add(pair);
+    if (separateRoofs) {
+      instance.add(
+        buildRoof(model, {
+          width: placement.cellsWide * geometryForModel(model).accommodationCell.width,
+          depth: framePairDepth(model),
+          centreX: 0,
+          centreY: 0,
+        }),
+      );
+    }
     building.add(instance);
   }
-  building.add(buildRoof(model, buildingFootprint(model)));
+  if (!separateRoofs) building.add(buildRoof(model, buildingFootprint(model)));
   return building;
 }
 

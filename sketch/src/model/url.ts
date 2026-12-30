@@ -92,8 +92,7 @@ export function modelFromUrl(url: URL, warn: (message: string) => void = () => {
         warn('Service frame depth is invalid. Using 1.6 m.');
       }
     }
-    const validated = validateModel(candidate);
-    return validated.roof === roof ? validated : { ...DEFAULT_MODEL };
+    return validateModel(candidate);
   } catch {
     return { ...DEFAULT_MODEL };
   }

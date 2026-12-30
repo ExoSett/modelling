@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedRoofTypes, normalizedRoofType, validateModel } from '../src/model/model';
+import { validateModel } from '../src/model/model';
 import { pairPlacements } from '../src/scene/building';
 
 describe('model validation', () => {
@@ -38,27 +38,22 @@ describe('model validation', () => {
     );
   });
 
-  it('offers roof types appropriate to the layout', () => {
-    expect(allowedRoofTypes({ layout: 'single', depth: 0 })).toEqual([
-      'none',
-      'flat',
-      'gable',
-      'space-frame',
-    ]);
-    expect(allowedRoofTypes({ layout: 'double', depth: 0 })).toEqual([
-      'none',
-      'flat',
-      'gable',
-      'space-frame',
-    ]);
-    expect(allowedRoofTypes({ layout: 'double', depth: 1 })).toEqual(['none', 'space-frame']);
-    expect(allowedRoofTypes({ layout: 'quadrangle', depth: 1 })).toEqual(['none', 'space-frame']);
-    expect(normalizedRoofType({ layout: 'double', depth: 1, roof: 'gable' })).toBe('none');
+  it('preserves flat and gable roofs in every layout', () => {
+    for (const roof of ['flat', 'gable'] as const) {
+      for (const [layout, depth] of [
+        ['single', 0],
+        ['double', 0],
+        ['double', 1],
+        ['quadrangle', 1],
+      ] as const) {
+        expect(validateModel({ cellsWide: 2, cellsHigh: 1, layout, depth, roof }).roof).toBe(roof);
+      }
+    }
   });
 });
 
 describe('building placement', () => {
-  it('uses width for front pairs and depth for side pairs', () => {
+  it('moves each courtyard pair one metre beyond the adjacent pair ends', () => {
     const placements = pairPlacements({
       cellsWide: 8,
       cellsHigh: 3,
@@ -66,6 +61,13 @@ describe('building placement', () => {
       depth: 4,
     });
     expect(placements.map((placement) => placement.cellsWide)).toEqual([8, 4, 8, 4]);
-    expect(Math.abs(placements[1]!.x)).toBeGreaterThan(Math.abs(placements[0]!.y));
+    const x = (8 * 2.798 + 7.818) / 2 + 1;
+    const y = (4 * 2.798 + 7.818) / 2 + 1;
+    expect(placements.map((p) => [p.x, p.y])).toEqual([
+      [0, -y],
+      [x, 0],
+      [0, y],
+      [-x, 0],
+    ]);
   });
 });

@@ -118,9 +118,15 @@ test('switches between facing-pair and quadrangle layouts', async ({ page }) => 
     'Space frame',
   ]);
   await expect(page.locator('#facade-style')).toHaveValue('timber-balcony');
+  await page.locator('#roof-type').selectOption('gable');
   await page.locator('#depth').fill('5');
-  await expect(page.locator('#roof-type option')).toHaveText(['None', 'Space frame']);
-  await expect(page.locator('#roof-type')).toHaveValue('none');
+  await expect(page.locator('#roof-type option')).toHaveText([
+    'None',
+    'Flat',
+    'Gable',
+    'Space frame',
+  ]);
+  await expect(page.locator('#roof-type')).toHaveValue('gable');
   await expect(page.locator('#roof-type')).toBeEnabled();
   await expect(page.locator('#status')).toHaveText('Two pairs: 3 high × 5 wide × 5 deep');
 

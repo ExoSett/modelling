@@ -20,7 +20,7 @@ describe('Sketch URLs', () => {
   it('returns the complete default for any invalid query', () => {
     for (const query of [
       '?layout=4&h=3&w=8&d=21&roof=none&accommodation_facade=none',
-      '?layout=2&h=3&w=8&d=1&roof=gable&accommodation_facade=none',
+      '?layout=2&h=3&w=8&d=1&roof=unknown&accommodation_facade=none',
       '?layout=3&h=3&w=8&d=1&roof=none&accommodation_facade=none',
       '?layout=1&h=3&w=5&d=0&roof=none',
       '?layout=1&h=3&w=5&d=1&roof=none&accommodation_facade=none',

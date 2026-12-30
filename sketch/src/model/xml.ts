@@ -100,16 +100,11 @@ function layoutFromXml(document: Document): Pick<SketchModel, 'layout' | 'depth'
   return { layout: type, depth };
 }
 
-function roofFromXml(
-  document: Document,
-  model: Pick<SketchModel, 'layout' | 'depth'>,
-): SketchModel['roof'] {
+function roofFromXml(document: Document): SketchModel['roof'] {
   const roof = document.getElementsByTagNameNS(SKETCH_NAMESPACE, 'roof')[0];
-  if (!roof) return normalizedRoofType(model);
+  if (!roof) return 'none';
   const type = roof.getAttribute('type');
   if (!type || !isRoofType(type)) throw new Error('The Sketch roof type is unsupported.');
-  const normalized = normalizedRoofType({ ...model, roof: type });
-  if (normalized !== type) throw new Error('The Sketch roof type is not valid for this layout.');
   return type;
 }
 
@@ -194,7 +189,7 @@ export function parseSketchXml(
     warn('Service frame depth is invalid. Using 1.6 m.');
   }
   const facade = facadeFromXml(document);
-  const roof = roofFromXml(document, layout);
+  const roof = roofFromXml(document);
   const result: SketchModel = {
     cellsWide,
     cellsHigh,

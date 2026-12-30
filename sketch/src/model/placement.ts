@@ -8,13 +8,15 @@ export interface PairPlacement {
   cellsWide: number;
 }
 
+export function framePairDepth(model: SketchModel): number {
+  const { accommodationCell, interFrameGap, serviceCell } = geometryForModel(model);
+  return accommodationCell.depth + interFrameGap + serviceCell.depth;
+}
+
 export function pairPlacements(model: SketchModel): PairPlacement[] {
   const layout = model.layout ?? 'single';
   const depth = model.depth ?? (layout === 'quadrangle' ? 1 : 0);
-  const pairDepth =
-    geometryForModel(model).accommodationCell.depth +
-    geometryForModel(model).interFrameGap +
-    geometryForModel(model).serviceCell.depth;
+  const pairDepth = framePairDepth(model);
 
   if (layout === 'single') {
     return [{ x: 0, y: 0, rotation: 0, includeService: true, cellsWide: model.cellsWide }];
@@ -39,8 +41,9 @@ export function pairPlacements(model: SketchModel): PairPlacement[] {
 
   const frontWidth = model.cellsWide * geometryForModel(model).accommodationCell.width;
   const sideWidth = depth * geometryForModel(model).accommodationCell.width;
-  const xOffset = frontWidth / 2 + pairDepth / 2;
-  const yOffset = sideWidth / 2 + pairDepth / 2;
+  const outwardShiftMetres = 1;
+  const xOffset = frontWidth / 2 + pairDepth / 2 + outwardShiftMetres;
+  const yOffset = sideWidth / 2 + pairDepth / 2 + outwardShiftMetres;
   return [
     { x: 0, y: -yOffset, rotation: 0, includeService: true, cellsWide: model.cellsWide },
     { x: xOffset, y: 0, rotation: 90, includeService: true, cellsWide: depth },

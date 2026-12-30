@@ -92,3 +92,20 @@ test('layout switches preserve depth and clamp only to the new limits', async ({
   await expect(page.locator('#depth-control')).toBeHidden();
   await expect(page.locator('#status')).toHaveText('One pair: 2 high × 3 wide');
 });
+
+test('courtyard roofs load from links and follow layout changes', async ({ page }) => {
+  await page.goto('/design/sketch/?layout=4&h=2&w=8&d=6&roof=gable&accommodation_facade=none');
+  const roof = page.locator('#roof-type');
+  await expect(roof).toHaveValue('gable');
+  await expect(page.locator('#status')).toHaveText('Four pairs: 2 high × 8 wide × 6 deep');
+  const canvas = page.locator('#viewport');
+  const gable = await canvas.screenshot({ path: test.info().outputPath('gable.png') });
+  await roof.selectOption('flat');
+  await expect(page.locator('#status')).toHaveText('Flat roof selected');
+  const flat = await canvas.screenshot({ path: test.info().outputPath('flat.png') });
+  expect(flat.equals(gable)).toBe(false);
+  await page.locator('#building-layout').selectOption('double');
+  await expect(roof).toHaveValue('flat');
+  await page.locator('#depth').fill('0');
+  await expect(roof).toHaveValue('flat');
+});

@@ -68,20 +68,22 @@ describe('Sketch XML', () => {
     expect(parseSketchXml(quadrangleXml)).toEqual({ ...quadrangle, roof: 'none', camera });
     expect(quadrangleXml.match(/<framePair /g)).toHaveLength(4);
     expect(quadrangleXml).toContain('rotation="270"');
+    expect(quadrangleXml).toContain('<placement x="-8.394" y="-14.414"');
     expect(quadrangleXml.match(/widthCells="4"/g)).toHaveLength(2);
   });
 
-  it('round-trips a gable roof and rejects a roof invalid for its layout', () => {
-    const xml = createSketchXml(
-      { cellsWide: 5, cellsHigh: 3, layout: 'double', depth: 0, roof: 'gable' },
-      camera,
-    );
-    expect(parseSketchXml(xml).roof).toBe('gable');
-    expect(xml).toContain('<sketch:roof type="gable"/>');
-
-    expect(() => parseSketchXml(xml.replace('depth="0"', 'depth="1"'))).toThrow(
-      'not valid for this layout',
-    );
+  it('round-trips shared and separate roofs and rejects unknown types', () => {
+    for (const [layout, depth, roof] of [
+      ['double', 0, 'gable'],
+      ['double', 1, 'gable'],
+      ['quadrangle', 3, 'flat'],
+    ] as const) {
+      const xml = createSketchXml({ cellsWide: 5, cellsHigh: 3, layout, depth, roof }, camera);
+      expect(parseSketchXml(xml)).toMatchObject({ layout, depth, roof });
+      expect(() =>
+        parseSketchXml(xml.replace(`<sketch:roof type="${roof}"`, '<sketch:roof type="unknown"')),
+      ).toThrow('roof type is unsupported');
+    }
   });
 
   it('rejects an unsupported Sketch facade style', () => {

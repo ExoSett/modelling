@@ -136,17 +136,12 @@ export function isRoofType(value: string): value is RoofType {
   return ROOF_TYPES.some((roof) => roof.id === value);
 }
 
-export function allowedRoofTypes(model: Pick<SketchModel, 'layout' | 'depth'>): RoofType[] {
-  return model.layout === 'quadrangle' || (model.layout === 'double' && (model.depth ?? 0) > 0)
-    ? ['none', 'space-frame']
-    : ['none', 'flat', 'gable', 'space-frame'];
+export function hasSeparatePairs(model: Pick<SketchModel, 'layout' | 'depth'>): boolean {
+  return model.layout === 'quadrangle' || (model.layout === 'double' && (model.depth ?? 0) > 0);
 }
 
-export function normalizedRoofType(
-  model: Pick<SketchModel, 'layout' | 'depth' | 'roof'>,
-): RoofType {
-  const allowed = allowedRoofTypes(model);
-  return model.roof && allowed.includes(model.roof) ? model.roof : allowed[0]!;
+export function normalizedRoofType(model: Pick<SketchModel, 'roof'>): RoofType {
+  return model.roof && isRoofType(model.roof) ? model.roof : 'none';
 }
 
 export const BUILDING_LAYOUTS = [
@@ -201,6 +196,6 @@ export function validateModel(model: SketchModel): SketchModel {
     cellsHigh: validateCellCount(model.cellsHigh, LIMITS.minHigh, LIMITS.maxHigh, 'Bays high'),
     layout,
     depth,
-    roof: normalizedRoofType({ ...model, layout, depth }),
+    roof: normalizedRoofType(model),
   };
 }
