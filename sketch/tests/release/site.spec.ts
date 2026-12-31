@@ -26,6 +26,16 @@ test('published Sketch initializes, renders, moves and exports', async ({ page }
   await expect(page.locator('#facade-style option')).toHaveCount(4);
   await expect(page.locator('#move-module')).toHaveText('Insert pod');
   await expect(page.locator('#webgl-error')).toBeHidden();
+  const actions = page.locator('.file-actions');
+  await expect(actions.getByRole('button')).toHaveText([
+    'Reset view',
+    'Copy link',
+    'Download PNG',
+    'Download IFC',
+    'Save XML',
+    'Load XML',
+  ]);
+  await actions.screenshot({ path: test.info().outputPath('actions.png') });
   const hint = page.locator('.viewport-hint');
   await expect(hint).toHaveText('Drag to rotate · Scroll or pinch to zoom');
   await expect(hint).toBeVisible();

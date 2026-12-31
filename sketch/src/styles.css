@@ -351,17 +351,6 @@ button:hover {
   border-color: var(--colour-text);
 }
 
-button.primary {
-  color: var(--colour-background);
-  background: var(--colour-text);
-  border-color: var(--colour-text);
-}
-
-button.primary:hover {
-  color: var(--colour-text);
-  background: var(--colour-background);
-}
-
 .status {
   margin: 0;
   color: var(--colour-muted);
